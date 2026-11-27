@@ -39,12 +39,17 @@ function computeDeviceSignature(devices) {
 
 /**
  * 计算成员坐标集合签名（id:coodX:coodY:coodZ 排序后 md5）
+ * 坐标按 4 位小数量化（约 10 米）：上游设备的坐标抖动不应触发"坐标变化"导出
  */
 function computeCoordinateSignature(devices) {
   const items = (devices || [])
-    .map(d => `${d.id}:${parseFloat(d.coodX) || 0}:${parseFloat(d.coodY) || 0}:${parseFloat(d.coodZ) || 0}`)
+    .map(d => `${d.id}:${quantizeCoord(d.coodX)}:${quantizeCoord(d.coodY)}:${quantizeCoord(d.coodZ)}`)
     .sort();
   return crypto.createHash('md5').update(items.join('|')).digest('hex');
+}
+
+function quantizeCoord(v) {
+  return (parseFloat(v) || 0).toFixed(4);
 }
 
 /**
@@ -246,20 +251,21 @@ async function runDailyChangeCheck(targetDate = new Date(), opts = {}) {
       try {
         await exportGroupRecord(group, changes, dateStr);
         result.exported++;
+
+        // 仅在导出成功后写入当日快照（作为下次比对基准）。
+        // 历史 bug：导出失败也推进基线，该次变化永久丢失、不再重导。
+        await db.saveGroupSnapshot({
+          group_id: group.id,
+          group_name: group.name,
+          device_signature: computeDeviceSignature(group.devices),
+          coordinate_signature: computeCoordinateSignature(group.devices),
+          device_count: group.devices.length,
+          snapshot_date: dateStr
+        });
       } catch (e) {
         console.error(`[changeRecord] 导出失败(分组=${group.name}):`, e.message);
         result.errors.push({ group: group.name, error: e.message });
       }
-
-      // 写入当日新快照（作为下次比对基准）
-      await db.saveGroupSnapshot({
-        group_id: group.id,
-        group_name: group.name,
-        device_signature: computeDeviceSignature(group.devices),
-        coordinate_signature: computeCoordinateSignature(group.devices),
-        device_count: group.devices.length,
-        snapshot_date: dateStr
-      });
     }
 
     // 清理过期文件与记录
@@ -294,7 +300,9 @@ async function cleanupExpired() {
       await fsp.unlink(absPath);
     } catch (e) {
       if (e.code !== 'ENOENT') {
-        console.warn(`[changeRecord] 删除文件失败: ${rec.file_path}:`, e.message);
+        // 文件仍在但删除失败：保留记录下次再试，避免留下无文件的孤儿记录
+        console.warn(`[changeRecord] 删除文件失败，保留记录: ${rec.file_path}:`, e.message);
+        continue;
       }
     }
     await db.deleteDownloadRecord(rec.id);
@@ -318,9 +326,9 @@ async function cleanupEmptyMonthDirs() {
       const files = await fsp.readdir(dir);
       const realFiles = files.filter(f => f !== '.tmp');
       if (realFiles.length === 0) {
-        // 删除残留 .tmp
+        // 删除残留 .tmp（工作目录可能是目录，需 recursive，否则月目录永远清不掉）
         for (const f of files) {
-          try { await fsp.unlink(path.join(dir, f)); } catch {}
+          try { await fsp.rm(path.join(dir, f), { recursive: true, force: true }); } catch {}
         }
         try { await fsp.rmdir(dir); } catch {}
       }
@@ -335,9 +343,16 @@ async function runStartupBackfillIfNeeded() {
   try {
     const groups = await groupService.getAllGroupsWithDevices();
     if (groups.length === 0) return;
-    // 任选一组判断今天是否已有快照
+    // 任一分组今日已有快照即视为已跑。
+    // 历史 bug：只看第一个分组，当天新增分组会让每次重启都全量补跑一遍。
     const today = dateToStr(new Date());
-    const hasToday = await db.hasGroupSnapshotOnDate(groups[0].id, today);
+    let hasToday = false;
+    for (const g of groups) {
+      if (await db.hasGroupSnapshotOnDate(g.id, today)) {
+        hasToday = true;
+        break;
+      }
+    }
     if (!hasToday) {
       console.log('[changeRecord] 启动补跑：今日尚未生成快照，开始执行检测');
       await runDailyChangeCheck(new Date());
