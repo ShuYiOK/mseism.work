@@ -24,7 +24,6 @@
 <script setup>
 import { ref, onMounted, provide } from 'vue'
 import socketService from './utils/socket'
-import { setupWebSocketIntegration } from './utils/websocket-integration'
 import { useAuthStore } from './stores/auth'
 import ErrorBoundary from './components/ErrorBoundary.vue'
 import Toast from './components/Toast.vue'
@@ -56,11 +55,9 @@ onMounted(() => {
     authStore.clearAuth()
   })
 
-  // 连接 WebSocket
+  // 连接 WebSocket（事件到 store 的同步由各视图挂载时自行注册，
+  // 全局重复集成曾导致每个事件处理函数被调用两次）
   socketService.connect()
-
-  // 设置 WebSocket 事件集成到 Pinia store
-  setupWebSocketIntegration(socketService)
 
   // 模拟最短加载时间，确保骨架屏动画至少显示 500ms
   setTimeout(() => {

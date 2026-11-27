@@ -1,28 +1,15 @@
 [Unit]
 Description=MseisM Device Monitoring System
-Documentation=https://github.com/your-org/mseism
-After=network-online.target docker.service
-Wants=network-online.target
-Requires=docker.service
+After=network.target mysql.service redis.service
 
 [Service]
-Type=oneshot
-RemainAfterExit=yes
-
+Type=simple
+User=lsby1984
 WorkingDirectory=/opt/mseism
-
-# 启动服务
-ExecStart=/usr/local/bin/docker-compose -f docker-compose.prod.yml up -d
-
-# 停止服务
-ExecStop=/usr/local/bin/docker-compose -f docker-compose.prod.yml down
-
-# 重启服务
-ExecReload=/usr/local/bin/docker-compose -f docker-compose.prod.yml restart
-
-# 超时设置
-TimeoutStartSec=300
-TimeoutStopSec=30
+ExecStart=/bin/bash /opt/mseism/start.sh
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
 
 [Install]
 WantedBy=multi-user.target
