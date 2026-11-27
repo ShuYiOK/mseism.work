@@ -63,9 +63,6 @@ mysqldump。
 `start.sh` 以绝对路径引用，系统级 `/usr/bin/node` 18 未被改动——它被
 redis-commander 等其他服务共用）。升级方式：下载新版 tar.xz 到
 `/opt/mseism/runtime/`，解压后把 `node20` 软链指向新目录即可。
-`client/node_modules.root-owned-backup/` 是一次 root 属主事故的旧依赖
-备份（无法以普通用户删除），清理：`sudo rm -rf` 该目录并删除
-`vitest.config.js` 中对应的 exclude。
 
 ### 关键配置
 
