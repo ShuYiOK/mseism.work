@@ -37,6 +37,13 @@ const OPTIONS_ATTR = {
   whiteList: {}
 };
 
+// 全量剥离 HTML：本系统无富文本需求，任何标签一律移除（防存储型 XSS）
+const OPTIONS_STRIP_ALL = {
+  whiteList: {},
+  stripIgnoreTag: true,
+  stripIgnoreTagBody: ['script', 'style', 'textarea', 'iframe']
+};
+
 const sanitizer = {
   sanitize(obj, options = DEFAULT_OPTIONS) {
     if (obj === null || obj === undefined) {
@@ -179,5 +186,6 @@ module.exports = {
   validateAndSanitize,
   DEFAULT_OPTIONS,
   OPTIONS_HTML,
-  OPTIONS_ATTR
+  OPTIONS_ATTR,
+  OPTIONS_STRIP_ALL
 };

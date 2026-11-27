@@ -35,7 +35,7 @@ const groupService = require('./services/groupService');
 const { errorHandler, notFoundHandler } = require('./middlewares/errorMiddleware');
 const { apiRateLimit, syncRateLimit } = require('./middlewares/rateLimitMiddleware');
 const { authenticateToken, requireSuperAdmin } = require('./middlewares/authMiddleware');
-const { sanitizeMiddleware, validateAndSanitize } = require('./middlewares/sanitize');
+const { sanitizeMiddleware, validateAndSanitize, sanitizer } = require('./middlewares/sanitize');
 
 // 导入路由
 const authRoutes = require('./routes/authRoutes');
@@ -85,10 +85,10 @@ function configureCors() {
 }
 
 const app = express();
+// 信任反向代理（1Panel OpenResty 单层），使 req.ip 为真实客户端 IP，限流按 IP 分桶
+//（历史 bug：未设置 trust proxy，反代后所有请求的 req.ip 都是 127.0.0.1，全站共用一个限流桶）
+app.set('trust proxy', 1);
 const server = http.createServer(app);
-
-// XSS 防护中间件 - 使用专业的 xss 库
-app.use(sanitizeMiddleware());
 
 // Socket.io 配置 - 支持跨域和高性能
 const io = new Server(server, {
@@ -108,7 +108,10 @@ const io = new Server(server, {
 wsManager.io = io;
 console.log('[WS Manager] Socket.io 实例已设置');
 // 中间件
+// XSS 防护必须在 express.json() 之后挂载才能看到解析后的 req.body
+//（历史 bug：曾挂在 json 解析之前，对请求体和查询参数完全无效，实测可透传 <img onerror=...>）
 app.use(express.json());
+app.use(sanitizeMiddleware(sanitizer.OPTIONS_STRIP_ALL));
 app.use(configureCors());
 app.use(securityHeaders);
 // 注：本系统使用 JWT（通过 Authorization: Bearer header 传递），天然免疫 CSRF。

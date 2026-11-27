@@ -698,6 +698,12 @@ async function updateUser(userId, updates) {
 
   await dbModule.query(sql, [...updatesValues, userId]);
 
+  // 停用账号或变更角色时，撤销该用户全部刷新令牌，确保权限变更即时生效
+  //（历史 bug：停用后刷新令牌仍有效，最长 7 天内可继续换取新访问令牌）
+  if (updates.is_active === false || updates.role !== undefined) {
+    await revokeAllTokens(userId);
+  }
+
   return await getUserById(userId);
 }
 
