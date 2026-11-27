@@ -1,17 +1,9 @@
 #!/bin/bash
-# 设置环境变量
-export NODE_ENV=production
-export PORT=3001
-export DB_HOST=localhost
-export DB_PORT=3306
-export DB_NAME=mseism
-export DB_USER=mseism
-export DB_PASSWORD=Steven84
-export REDIS_HOST=localhost
-export REDIS_PORT=6379
-export REDIS_PASSWORD=Steven84
-export JWT_SECRET=your-secret-key-here-at-least-32-characters-long
+# MseisM 后端启动脚本（由 systemd 调用）。
+# 凭据一律放在 server/.env（config.js 通过 dotenv 加载），本脚本不得写入任何密钥。
+set -e
 
-# 启动应用
+export NODE_ENV=production
+
 cd /opt/mseism/server
-npm start
+exec node server.js
