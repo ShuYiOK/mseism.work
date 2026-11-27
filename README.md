@@ -48,6 +48,16 @@ journalctl -u mseism -f         # 观察同步/导出日志
 前端发布：`cd client && npm run build`，产物落在 `client/dist`，由
 OpenResty 站点（mseism.work）直接托管并反代 `/api`、`/socket.io`。
 
+### Node 运行时
+
+应用使用**用户态 Node 20**（`/opt/mseism/runtime/node20`，官方二进制，
+`start.sh` 以绝对路径引用，系统级 `/usr/bin/node` 18 未被改动——它被
+redis-commander 等其他服务共用）。升级方式：下载新版 tar.xz 到
+`/opt/mseism/runtime/`，解压后把 `node20` 软链指向新目录即可。
+`client/node_modules.root-owned-backup/` 是一次 root 属主事故的旧依赖
+备份（无法以普通用户删除），清理：`sudo rm -rf` 该目录并删除
+`vitest.config.js` 中对应的 exclude。
+
 ### 关键配置
 
 - `server/.env`：数据库、JWT、上游设备接口地址、限流、导出与瓦片配置

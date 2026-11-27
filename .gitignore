@@ -112,3 +112,9 @@ server/data/downloads/*
 
 # WorkBuddy (IDE 辅助工具)
 .workbuddy/
+
+# Node 20 用户态运行时（systemd 经 start.sh 使用）
+/runtime/
+
+# root 属主事故的旧依赖备份（清理方式见 README）
+client/node_modules.root-owned-backup/
