@@ -912,21 +912,12 @@ async function deleteGroup(id) {
 async function addDeviceToGroup(deviceId, groupId) {
   const id = uuidv4();
   try {
-    // 检查设备是否存在
+    // 检查设备是否存在（不再为未知设备自动创建占位记录）
     const deviceExists = await getDeviceById(deviceId);
     if (!deviceExists) {
-      await syncDevices([{
-        id: deviceId,
-        name: `测试设备-${deviceId}`,
-        ip_address: '192.168.1.1',
-        mac_address: '00:11:22:33:44:55',
-        status: 'offline',
-        online: false,
-        cpu_usage: 0,
-        memory_usage: 0,
-        storage_usage: 0,
-        temperature: 0
-      }]);
+      const err = new Error('设备不存在，无法添加到分组');
+      err.code = 'DEVICE_NOT_FOUND';
+      throw err;
     }
     
     // 检查分组是否存在

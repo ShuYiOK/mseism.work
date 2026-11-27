@@ -9,6 +9,7 @@ const router = express.Router();
 const wsManager = require('../utils/websocketManager');
 const groupService = require('../services/groupService');
 const { apiRateLimit } = require('../middlewares/rateLimitMiddleware');
+const { authenticateToken } = require('../middlewares/authMiddleware');
 const { groupSchemas, validateBody } = require('../utils/validators');
 const { ErrorCodes, createErrorResponse } = require('../utils/errorCodes');
 const { asyncHandler } = require('../middlewares/errorHandler');
@@ -58,7 +59,7 @@ router.get('/:id', apiRateLimit(), asyncHandler(async (req, res) => {
 }));
 
 // 创建分组
-router.post('/', apiRateLimit(), validateBody(groupSchemas.create), asyncHandler(async (req, res) => {
+router.post('/', apiRateLimit(), authenticateToken, validateBody(groupSchemas.create), asyncHandler(async (req, res) => {
   const { name, description, color, sort_order } = req.body;
   const group = await groupService.createGroup(name, description, color, sort_order);
   const broadcastData = await getBroadcastData('group:create', { group });
@@ -72,7 +73,7 @@ router.post('/', apiRateLimit(), validateBody(groupSchemas.create), asyncHandler
 }));
 
 // 更新分组
-router.put('/:id', apiRateLimit(), validateBody(groupSchemas.update), asyncHandler(async (req, res) => {
+router.put('/:id', apiRateLimit(), authenticateToken, validateBody(groupSchemas.update), asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { name, description, color, sort_order } = req.body;
   const group = await groupService.updateGroup(id, name, description, color, sort_order);
@@ -87,7 +88,7 @@ router.put('/:id', apiRateLimit(), validateBody(groupSchemas.update), asyncHandl
 }));
 
 // 删除分组
-router.delete('/:id', apiRateLimit(), asyncHandler(async (req, res) => {
+router.delete('/:id', apiRateLimit(), authenticateToken, asyncHandler(async (req, res) => {
   const groupId = req.params.id;
   await groupService.deleteGroup(groupId);
   const broadcastData = await getBroadcastData('group:delete', { groupId });
@@ -110,7 +111,7 @@ router.get('/:id/devices', apiRateLimit(), asyncHandler(async (req, res) => {
 }));
 
 // 批量添加设备到分组（含唯一性校验）
-router.post('/:id/devices', apiRateLimit(), validateBody(groupSchemas.addDevice), asyncHandler(async (req, res) => {
+router.post('/:id/devices', apiRateLimit(), authenticateToken, validateBody(groupSchemas.addDevice), asyncHandler(async (req, res) => {
   const { id: groupId } = req.params;
   const { deviceId } = req.body;
 
@@ -120,6 +121,9 @@ router.post('/:id/devices', apiRateLimit(), validateBody(groupSchemas.addDevice)
       return res.status(400).json({ success: false, error: '设备已在分组中' });
     }
   } catch (err) {
+    if (err.code === 'DEVICE_NOT_FOUND') {
+      return res.status(404).json({ success: false, error: err.message, code: 'DEVICE_NOT_FOUND' });
+    }
     if (err.code === 'DEVICE_ALREADY_GROUPED') {
       return res.status(409).json({
         success: false,
@@ -147,7 +151,7 @@ router.post('/:id/devices', apiRateLimit(), validateBody(groupSchemas.addDevice)
 }));
 
 // 从分组移除设备
-router.delete('/:id/devices/:deviceId', apiRateLimit(), asyncHandler(async (req, res) => {
+router.delete('/:id/devices/:deviceId', apiRateLimit(), authenticateToken, asyncHandler(async (req, res) => {
   const { id: groupId, deviceId } = req.params;
   await groupService.removeDeviceFromGroup(deviceId, groupId);
   const group = await groupService.getGroupById(groupId);
