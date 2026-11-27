@@ -117,24 +117,12 @@ router.post('/logout', asyncHandler(async (req, res) => {
   }
 }));
 
-// 注册（默认仅创建普通用户，role 不信任前端）
+// 注册已关闭：内部系统，账号由 root 在后台手工创建（auth.register 保留供内部调用）
 router.post('/register', asyncHandler(async (req, res) => {
-  const { username, email, password } = req.body;
-
-  if (!username || !email || !password) {
-    return res.status(400).json(createErrorResponse(
-      ErrorCodes.VALIDATION.MISSING_REQUIRED_FIELD,
-      [{ field: 'credentials', message: '用户名、邮箱和密码不能为空' }]
-    ));
-  }
-
-  try {
-    // 出于安全考虑，公开注册只创建 user 角色，忽略前端传入的 role
-    const user = await auth.register(username, email, password, 'user');
-    res.json({ success: true, data: user });
-  } catch (error) {
-    return res.status(400).json({ success: false, error: { message: error.message } });
-  }
+  res.status(403).json({
+    success: false,
+    error: { code: 'REGISTRATION_CLOSED', message: '注册已关闭，请联系管理员开通账号' }
+  });
 }));
 
 // ============== 需要登录的接口 ==============
