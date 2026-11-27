@@ -98,7 +98,7 @@ router.post('/check', apiRateLimit(), authenticateToken, requireSuperAdmin, asyn
     targetDate = d;
   }
   // 异步执行，立即返回（避免 HTTP 超时）
-  const forceAll = !!(req.body && req.body.forceAll);
+  const forceAll = Boolean(req.body && req.body.forceAll);
   res.json({ success: true, message: '检测已触发，请稍后刷新列表查看结果', data: { date: targetDate.toISOString().slice(0, 10), forceAll } });
   // 不 await，后台执行
   changeRecordService.runDailyChangeCheck(targetDate, { forceAll }).catch(err => {

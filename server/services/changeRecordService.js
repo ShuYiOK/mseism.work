@@ -114,7 +114,7 @@ function csvCell(v) {
  * 文件名 sanitize：替换文件系统非法字符
  */
 function sanitizeFileName(name) {
-  return String(name || 'unknown').replace(/[\/\\:*?"<>|]/g, '_').trim() || 'unknown';
+  return String(name || 'unknown').replace(/[/\\:*?"<>|]/g, '_').trim() || 'unknown';
 }
 
 function dateToStr(d) {
@@ -215,7 +215,7 @@ async function runDailyChangeCheck(targetDate = new Date(), opts = {}) {
   }
   _running = true;
   const dateStr = dateToStr(targetDate);
-  let result = { date: dateStr, total: 0, changed: 0, exported: 0, errors: [] };
+  const result = { date: dateStr, total: 0, changed: 0, exported: 0, errors: [] };
 
   try {
     // 确保根目录存在
@@ -378,5 +378,5 @@ module.exports = {
   computeCoordinateSignature,
   detectChanges,
   buildCsv,
-  getDownloadsRoot,
+  getDownloadsRoot
 };

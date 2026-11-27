@@ -9,12 +9,12 @@ jest.mock('../../services/deviceService', () => ({
   getOnlineDevices: jest.fn().mockResolvedValue([]),
   getOfflineDevices: jest.fn().mockResolvedValue([]),
   getDevicesByStatus: jest.fn().mockResolvedValue([]),
-  getAllDevicesWithGroups: jest.fn().mockResolvedValue([]),
+  getAllDevicesWithGroups: jest.fn().mockResolvedValue([])
 }));
 jest.mock('../../services/groupService', () => ({
   getAllGroups: jest.fn().mockResolvedValue([{ id: 'g1', name: '组1' }]),
   getGroupById: jest.fn().mockResolvedValue({ id: 'g1' }),
-  getAllGroupsWithDevices: jest.fn().mockResolvedValue([]),
+  getAllGroupsWithDevices: jest.fn().mockResolvedValue([])
 }));
 
 const { BatchProcessor, QueryOptimizer } = require('../../modules/batchProcessor');

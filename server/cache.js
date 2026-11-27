@@ -20,7 +20,7 @@ const CONFIG = {
   DEVICES_TTL: 60 * 1000,
   GROUPS_TTL: 300 * 1000,
   STATS_TTL: 60 * 1000,
-  MAPPINGS_TTL: 300 * 1000,
+  MAPPINGS_TTL: 300 * 1000
 };
 
 const KEYS = {
@@ -34,7 +34,7 @@ const KEYS = {
   DEVICE_GROUP_MAPPINGS: 'mappings:device_group',
   GROUP_STATS: 'groups:stats',
   ONLINE_DEVICES: 'devices:online',
-  OFFLINE_DEVICES: 'devices:offline',
+  OFFLINE_DEVICES: 'devices:offline'
 };
 
 // 根据键名判断所属分组
@@ -57,7 +57,7 @@ function getKeyGroup(key) {
 function set(key, value, ttl = CONFIG.DEVICES_TTL) {
   cacheStore.set(key, value);
   cacheExpiry.set(key, Date.now() + ttl);
-  
+
   // 添加到对应分组
   const group = getKeyGroup(key);
   if (group && cacheGroups[group]) {
@@ -158,14 +158,14 @@ function getStats() {
 function cleanupExpired() {
   const now = Date.now();
   let cleaned = 0;
-  
+
   for (const [key, expiry] of cacheExpiry.entries()) {
     if (now > expiry) {
       del(key);
       cleaned++;
     }
   }
-  
+
   return cleaned;
 }
 
@@ -181,5 +181,5 @@ module.exports = {
   getStats,
   cleanupExpired,
   KEYS,
-  CONFIG,
+  CONFIG
 };

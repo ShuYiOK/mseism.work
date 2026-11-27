@@ -21,7 +21,7 @@ class PluginManager {
     try {
       const pluginModule = require(pluginPath);
       const pluginName = path.basename(pluginPath, path.extname(pluginPath));
-      
+
       // 验证插件结构
       if (!pluginModule.name || !pluginModule.version || !pluginModule.init) {
         throw new Error('插件结构无效，缺少必要的属性');
@@ -29,7 +29,7 @@ class PluginManager {
 
       // 初始化插件
       const plugin = await pluginModule.init();
-      
+
       // 注册插件
       this.plugins.set(pluginName, {
         name: pluginModule.name,
@@ -57,7 +57,7 @@ class PluginManager {
    */
   async loadPluginsFromDir(pluginsDir) {
     const results = [];
-    
+
     try {
       if (!fs.existsSync(pluginsDir)) {
         fs.mkdirSync(pluginsDir, { recursive: true });
@@ -65,7 +65,7 @@ class PluginManager {
       }
 
       const files = fs.readdirSync(pluginsDir);
-      
+
       for (const file of files) {
         if (file.endsWith('.js')) {
           const pluginPath = path.join(pluginsDir, file);
@@ -93,7 +93,7 @@ class PluginManager {
       if (!this.hooks.has(hookName)) {
         this.hooks.set(hookName, []);
       }
-      
+
       this.hooks.get(hookName).push({
         plugin: pluginName,
         fn: hookFn
@@ -112,7 +112,7 @@ class PluginManager {
     if (!hookHandlers) return [];
 
     const results = [];
-    
+
     for (const handler of hookHandlers) {
       try {
         const result = await handler.fn(...args);

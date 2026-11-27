@@ -68,11 +68,11 @@ function securityHeaders(req, res, next) {
   // 严格传输安全
   res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   // 内容安全策略
-  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;");
+  res.setHeader('Content-Security-Policy', 'default-src \'self\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data:;');
   // 引用策略
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   // 功能策略
-  res.setHeader('Feature-Policy', "camera 'none'; microphone 'none'; geolocation 'none'");
+  res.setHeader('Feature-Policy', 'camera \'none\'; microphone \'none\'; geolocation \'none\'');
   next();
 }
 
@@ -128,15 +128,15 @@ app.use(express.static(path.join(__dirname, '../client/dist'), {
   maxAge: '1y',
   etag: true,
   lastModified: true,
-  setHeaders: (res, path) => {
+  setHeaders: (res, filePath) => {
     // 对于生产环境，设置更强的缓存
     if (process.env.NODE_ENV === 'production') {
       // 对于静态资源文件（JS、CSS、图片等）
-      if (path.endsWith('.js') || path.endsWith('.css') || path.endsWith('.png') || path.endsWith('.jpg') || path.endsWith('.jpeg') || path.endsWith('.svg') || path.endsWith('.webp') || path.endsWith('.avif')) {
+      if (filePath.endsWith('.js') || filePath.endsWith('.css') || filePath.endsWith('.png') || filePath.endsWith('.jpg') || filePath.endsWith('.jpeg') || filePath.endsWith('.svg') || filePath.endsWith('.webp') || filePath.endsWith('.avif')) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       }
       // 对于HTML文件，设置较短的缓存
-      else if (path.endsWith('.html')) {
+      else if (filePath.endsWith('.html')) {
         res.setHeader('Cache-Control', 'public, max-age=3600');
       }
     }
@@ -179,29 +179,29 @@ app.get('/favicon.ico', (req, res) => {
 
 // 访问日志和性能监控中间件
 app.use((req, res, next) => {
-  const startTime = Date.now()
-  
+  const startTime = Date.now();
+
   // 监听响应完成
   res.on('finish', () => {
-    const duration = Date.now() - startTime
-    const success = res.statusCode < 400
-    
+    const duration = Date.now() - startTime;
+    const success = res.statusCode < 400;
+
     // 性能监控
     performanceMonitor.recordApiRequest(
       req.path + (req.route?.path || ''),
       duration,
       success
-    )
-    
+    );
+
     // 访问日志
-    accessLogger(req, res, () => {})
-    
+    accessLogger(req, res, () => {});
+
     // 操作日志
-    apiRequest(req.method, req.originalUrl, res.statusCode, duration)
-  })
-  
-  next()
-})
+    apiRequest(req.method, req.originalUrl, res.statusCode, duration);
+  });
+
+  next();
+});
 
 // ============== 配置 ==============
 const CONFIG = {
@@ -212,7 +212,7 @@ const CONFIG = {
   // 设备离线判定时间（秒）
   OFFLINE_THRESHOLD: config.sync.offlineThreshold || config.OFFLINE_THRESHOLD,
   // API 请求超时
-  API_TIMEOUT: config.deviceApi.timeout || config.API_TIMEOUT,
+  API_TIMEOUT: config.deviceApi.timeout || config.API_TIMEOUT
 };
 
 // 创建 axios 实例
@@ -224,7 +224,7 @@ const apiClient = axios.create({
 });
 
 // 同步状态
-let syncState = {
+const syncState = {
   lastSyncTime: 0,
   lastSyncCount: 0,
   syncErrors: 0,
@@ -235,7 +235,7 @@ let syncState = {
 // 防止上游瞬时抖动导致误删
 const REMOVAL_GRACE_SYNC_CYCLES = 3;
 const missingSyncCounts = new Map();
- 
+
 // ============== REST API 路由 ==============
 
 // ============== 认证相关 API ==============
@@ -263,10 +263,10 @@ app.use('/api/admin', adminRoutes);
 // ============== 健康检查 ==============
 // 健康检查
 app.get('/api/health', (req, res) => {
-  res.json({ 
-    status: 'ok', 
+  res.json({
+    status: 'ok',
     timestamp: Date.now(),
-    sync: syncState 
+    sync: syncState
   });
 });
 
@@ -282,12 +282,12 @@ app.get('/api/sync/status', (req, res) => {
 });
 
 // 手动触发同步（应用频率限制，需要认证）
-app.post('/api/sync/trigger', 
+app.post('/api/sync/trigger',
   authenticateToken,
   asyncHandler(async (req, res) => {
     await syncDevicesFromApi();
     res.json({ success: true, message: '同步完成' });
-}));
+  }));
 
 // ============== 设备数据同步 ==============
 
@@ -308,11 +308,11 @@ async function syncDevicesFromApi() {
       console.log(`开始从 ${CONFIG.DEVICE_API_URL} 同步设备数据...`);
 
       const response = await apiClient.get(CONFIG.DEVICE_API_URL);
-      
+
       // 解析 API 返回的数据格式：{code: 200, msg: '...', data: [...]}
       const apiData = response.data;
       let remoteDevices = [];
-      
+
       if (apiData && Array.isArray(apiData.data)) {
         remoteDevices = apiData.data;
       } else if (apiData && Array.isArray(apiData.devices)) {
@@ -467,7 +467,7 @@ async function syncDevicesFromApi() {
 
       const duration = Date.now() - startTime;
       console.log(`同步完成，耗时：${duration}ms`);
-      
+
       // 记录同步性能
       performanceMonitor.recordSync(duration, true, validDevices.length);
       success = true;
@@ -477,7 +477,7 @@ async function syncDevicesFromApi() {
       syncState.isSyncing = false;
       console.error('同步设备数据失败:', error.message);
       console.error('错误详情:', error.stack);
-      
+
       // 记录同步失败
       const duration = Date.now() - startTime;
       performanceMonitor.recordSync(duration, false, 0);
@@ -496,28 +496,28 @@ async function syncDevicesFromApi() {
 
 io.on('connection', (socket) => {
   console.log(`客户端连接：${socket.id}`);
-  
+
   // 添加到WebSocket管理器
   wsManager.addConnection(socket);
-  
+
   // 记录WebSocket连接
   performanceMonitor.recordWebSocketConnection('connect');
-  
+
   // 处理消息队列
   wsManager.processMessageQueue(socket.id);
-  
+
   // 客户端加入特定分组房间
   socket.on('join:group', (groupId) => {
     socket.join(`group:${groupId}`);
     console.log(`客户端 ${socket.id} 加入分组房间：${groupId}`);
   });
-  
+
   // 客户端离开分组房间
   socket.on('leave:group', (groupId) => {
     socket.leave(`group:${groupId}`);
     console.log(`客户端 ${socket.id} 离开分组房间：${groupId}`);
   });
-  
+
   // 心跳检测
   socket.on('ping', () => {
     socket.emit('pong', { timestamp: Date.now() });
@@ -528,7 +528,7 @@ io.on('connection', (socket) => {
   socket.on('get:sync:status', () => {
     socket.emit('sync:status', syncState);
   });
-  
+
   socket.on('disconnect', () => {
     console.log(`客户端断开：${socket.id}`);
     performanceMonitor.recordWebSocketConnection('disconnect');
@@ -595,7 +595,7 @@ function startScheduledTasks() {
       try {
         const devices = await deviceService.getAllDevices();
         let hasChanges = false;
-        
+
         for (const device of devices) {
           if (device.online && (now - device.last_heartbeat) > CONFIG.OFFLINE_THRESHOLD) {
             await deviceService.syncDevices([{ ...device, online: false, status: 'offline' }]);
@@ -603,7 +603,7 @@ function startScheduledTasks() {
             hasChanges = true;
           }
         }
-        
+
         if (hasChanges) {
           console.log('设备在线状态检查完成');
         }
@@ -636,21 +636,21 @@ function stopScheduledTasks() {
 // ============== 性能监控 API ==============
 
 // 获取性能统计
-app.get('/api/performance/stats', 
+app.get('/api/performance/stats',
   authenticateToken,
   asyncHandler(async (req, res) => {
-  const stats = performanceMonitor.getStats();
-  res.json({ success: true, data: stats });
-}));
+    const stats = performanceMonitor.getStats();
+    res.json({ success: true, data: stats });
+  }));
 
 // 重置性能监控
-app.post('/api/performance/reset', 
+app.post('/api/performance/reset',
   authenticateToken,
   requireSuperAdmin,
   asyncHandler(async (req, res) => {
-  performanceMonitor.reset();
-  res.json({ success: true, message: '性能监控已重置' });
-}));
+    performanceMonitor.reset();
+    res.json({ success: true, message: '性能监控已重置' });
+  }));
 
 // ============== 日志查询 API（需登录） ==============
 
@@ -757,24 +757,24 @@ async function startServer() {
   try {
     // 初始化配置
     configManager.loadConfig();
-    
+
     // 初始化插件
     const pluginsDir = configManager.get('plugins.directory', './plugins');
     await pluginManager.loadPluginsFromDir(pluginsDir);
-    
+
     // 初始化数据库
     await db.initDatabase();
-    
+
     // 初始化用户数据库
     await auth.initUserDatabase();
-    
+
     // 启动定时任务
     startScheduledTasks();
-    
+
     // 启动设备异常检测服务
     const anomalyService = require('./services/anomalyService');
     anomalyService.startAnomalyDetection();
-    
+
     // 启动服务器
     server.listen(PORT, () => {
       console.log('='.repeat(50));

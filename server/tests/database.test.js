@@ -17,12 +17,12 @@ describe('数据库模块 - 配置验证', () => {
 describe('数据库模块 - SQL安全', () => {
   test('应该检测SQL注入模式', () => {
     const maliciousPatterns = [
-      "1' OR '1'='1",
-      "'; DROP TABLE users; --",
-      "1' UNION SELECT * FROM users--",
-      "admin'--",
-      "admin'/*",
-      "' OR 1=1#"
+      '1\' OR \'1\'=\'1',
+      '\'; DROP TABLE users; --',
+      '1\' UNION SELECT * FROM users--',
+      'admin\'--',
+      'admin\'/*',
+      '\' OR 1=1#'
     ];
 
     maliciousPatterns.forEach(pattern => {

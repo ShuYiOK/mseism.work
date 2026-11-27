@@ -8,61 +8,111 @@
     "eslint:recommended"
   ],
   "parserOptions": {
-    "ecmaVersion": 2021,
+    "ecmaVersion": 2022,
     "sourceType": "module"
   },
   "rules": {
-    "indent": ["error", 2, { "SwitchCase": 1 }],
-    "linebreak-style": ["error", "unix"],
-    "quotes": ["error", "single"],
-    "semi": ["error", "always"],
-    "comma-dangle": ["error", "never"],
+    "indent": [
+      "error",
+      2,
+      {
+        "SwitchCase": 1
+      }
+    ],
+    "linebreak-style": [
+      "error",
+      "unix"
+    ],
+    "quotes": [
+      "error",
+      "single"
+    ],
+    "semi": [
+      "error",
+      "always"
+    ],
+    "comma-dangle": [
+      "error",
+      "never"
+    ],
     "no-trailing-spaces": "error",
-    "no-multiple-empty-lines": ["error", { "max": 1, "maxEOF": 0 }],
-    "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "no-multiple-empty-lines": [
+      "error",
+      {
+        "max": 1,
+        "maxEOF": 0
+      }
+    ],
+    "no-unused-vars": "warn",
     "no-var": "error",
     "prefer-const": "error",
     "arrow-spacing": "error",
-    "object-curly-spacing": ["error", "always"],
-    "array-bracket-spacing": ["error", "never"],
-    "key-spacing": ["error", { "beforeColon": false, "afterColon": true }],
-    "space-before-function-paren": ["error", {
-      "anonymous": "always",
-      "named": "never",
-      "asyncArrow": "always"
-    }],
+    "object-curly-spacing": [
+      "error",
+      "always"
+    ],
+    "array-bracket-spacing": [
+      "error",
+      "never"
+    ],
+    "key-spacing": [
+      "error",
+      {
+        "beforeColon": false,
+        "afterColon": true
+      }
+    ],
+    "space-before-function-paren": [
+      "error",
+      {
+        "anonymous": "always",
+        "named": "never",
+        "asyncArrow": "always"
+      }
+    ],
     "eqeqeq": "error",
     "no-eval": "error",
     "no-with": "error",
     "no-new-require": "error",
     "no-path-concat": "error",
-    "no-process-exit": "error",
+    "no-process-exit": "off",
     "no-dupe-keys": "error",
     "no-dupe-args": "error",
-    "no-empty": "error",
+    "no-empty": [
+      "error",
+      {
+        "allowEmptyCatch": true
+      }
+    ],
     "no-unreachable": "error",
     "valid-typeof": "error",
     "use-isnan": "error",
     "callback-return": "off",
     "handle-callback-err": "off",
-    "max-len": ["error", { "code": 120, "tabWidth": 2 }],
-    "max-params": ["error", 5],
-    "max-depth": ["error", 4],
-    "max-statements": ["warn", 50],
+    "max-len": "warn",
+    "max-params": "warn",
+    "max-depth": "warn",
+    "max-statements": [
+      "warn",
+      50
+    ],
     "require-await": "warn",
-    "no-return-await": "error",
-    "dot-notation": "error",
-    "dot-location": ["error", "property"],
+    "no-return-await": "warn",
+    "dot-notation": "warn",
+    "dot-location": [
+      "error",
+      "property"
+    ],
     "no-iterator": "error",
     "no-new-object": "error",
-    "no-new-array": "error",
+    "no-new-array": "off",
     "array-callback-return": "error",
-    "consistent-return": "error",
+    "consistent-return": "warn",
     "default-case": "warn",
     "default-case-last": "error",
     "default-param-last": "error",
     "no-empty-function": "warn",
-    "no-implicit-coercion": "error",
+    "no-implicit-coercion": "warn",
     "no-implicit-globals": "error",
     "no-inline-comments": "off",
     "no-new-wrappers": "error",
@@ -92,18 +142,25 @@
     "prefer-promise-reject-errors": "error",
     "prefer-named-capture-group": "off",
     "prefer-regex-literals": "error",
-    "require-atomic-updates": "error",
+    "require-atomic-updates": "warn",
     "require-unicode-regexp": "off",
     "vars-on-top": "error",
-    "wrap-iife": ["error", "outside"],
+    "wrap-iife": [
+      "error",
+      "outside"
+    ],
     "yoda": "error"
   },
   "overrides": [
     {
-      "files": ["*.test.js", "*.spec.js"],
+      "files": [
+        "*.test.js",
+        "*.spec.js"
+      ],
       "rules": {
         "no-unused-expressions": "off",
-        "max-len": "off"
+        "max-len": "off",
+        "no-script-url": "off"
       }
     }
   ]

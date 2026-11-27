@@ -121,7 +121,7 @@ class ConfigManager {
     return {
       server: {
         port: 3001,
-        nodeEnv: 'development',
+        nodeEnv: 'development'
       },
       database: {
         type: 'mysql',
@@ -129,18 +129,18 @@ class ConfigManager {
         port: 3306,
         user: 'root',
         password: 'Steven84',
-        database: 'mseism',
+        database: 'mseism'
       },
       plugins: {
         enabled: true,
-        directory: './plugins',
+        directory: './plugins'
       },
       features: {
         performanceMonitoring: true,
         operationLogging: true,
         rateLimiting: true,
-        csrfProtection: true,
-      },
+        csrfProtection: true
+      }
     };
   }
 

@@ -10,7 +10,7 @@ class RequestQueue {
     this.maxConcurrent = 10; // 最大并发数
     this.processingInterval = 100; // 处理间隔
     this.timeout = 30000; // 请求超时时间
-    
+
     // 启动处理循环
     this.startProcessing();
   }
@@ -25,7 +25,7 @@ class RequestQueue {
     return new Promise((resolve, reject) => {
       const requestId = Date.now().toString(36) + Math.random().toString(36).substr(2);
       const timeout = options.timeout || this.timeout;
-      
+
       const request = {
         id: requestId,
         task,

@@ -11,7 +11,7 @@ const LOG_TYPES = {
   API_REQUEST: 'api_request',
   SYSTEM_EVENT: 'system_event',
   SYNC_EVENT: 'sync_event',
-  ERROR: 'error',
+  ERROR: 'error'
 };
 
 // 日志级别
@@ -19,7 +19,7 @@ const LOG_LEVELS = {
   INFO: 'info',
   WARN: 'warn',
   ERROR: 'error',
-  DEBUG: 'debug',
+  DEBUG: 'debug'
 };
 
 /**
@@ -38,19 +38,19 @@ function apiRequest(method, url, statusCode, duration) {
     url,
     statusCode,
     duration,
-    timestamp: new Date(),
+    timestamp: new Date()
   };
-  
+
   logs.push(log);
-  
+
   // 限制日志数量，防止内存溢出
   if (logs.length > 10000) {
     logs.shift();
   }
-  
+
   // 控制台输出
   console.log(`${log.timestamp.toISOString()} - ${log.level.toUpperCase()} - ${log.method} ${log.url} - ${log.statusCode} - ${log.duration}ms`);
-  
+
   return log;
 }
 
@@ -69,19 +69,19 @@ function systemEvent(event, message, level = LOG_LEVELS.INFO, data = {}) {
     event,
     message,
     data,
-    timestamp: new Date(),
+    timestamp: new Date()
   };
-  
+
   logs.push(log);
-  
+
   // 限制日志数量，防止内存溢出
   if (logs.length > 10000) {
     logs.shift();
   }
-  
+
   // 控制台输出
   console.log(`${log.timestamp.toISOString()} - ${log.level.toUpperCase()} - [SYSTEM] ${log.event}: ${log.message}`);
-  
+
   return log;
 }
 
@@ -101,23 +101,23 @@ function syncEvent(success, duration, deviceCount, error = '') {
     duration,
     deviceCount,
     error,
-    timestamp: new Date(),
+    timestamp: new Date()
   };
-  
+
   logs.push(log);
-  
+
   // 限制日志数量，防止内存溢出
   if (logs.length > 10000) {
     logs.shift();
   }
-  
+
   // 控制台输出
   if (success) {
     console.log(`${log.timestamp.toISOString()} - INFO - [SYNC] 同步完成，耗时 ${log.duration}ms，设备数量 ${log.deviceCount}`);
   } else {
     console.error(`${log.timestamp.toISOString()} - ERROR - [SYNC] 同步失败，耗时 ${log.duration}ms，错误: ${log.error}`);
   }
-  
+
   return log;
 }
 
@@ -128,7 +128,7 @@ function systemStart() {
   return systemEvent('system_start', '系统启动', LOG_LEVELS.INFO, {
     nodeVersion: process.version,
     platform: process.platform,
-    arch: process.arch,
+    arch: process.arch
   });
 }
 
@@ -146,41 +146,41 @@ function systemShutdown() {
  */
 function queryLogs(options = {}) {
   let filteredLogs = [...logs];
-  
+
   // 按类型过滤
   if (options.type) {
     filteredLogs = filteredLogs.filter(log => log.type === options.type);
   }
-  
+
   // 按级别过滤
   if (options.level) {
     filteredLogs = filteredLogs.filter(log => log.level === options.level);
   }
-  
+
   // 按用户ID过滤（如果有）
   if (options.userId) {
     filteredLogs = filteredLogs.filter(log => log.userId === options.userId);
   }
-  
+
   // 按时间范围过滤
   if (options.startTime) {
     filteredLogs = filteredLogs.filter(log => log.timestamp >= options.startTime);
   }
-  
+
   if (options.endTime) {
     filteredLogs = filteredLogs.filter(log => log.timestamp <= options.endTime);
   }
-  
+
   // 按时间倒序排序
   filteredLogs.sort((a, b) => b.timestamp - a.timestamp);
-  
+
   // 分页
   const limit = options.limit || 100;
   const offset = options.offset || 0;
-  
+
   return {
     total: filteredLogs.length,
-    logs: filteredLogs.slice(offset, offset + limit),
+    logs: filteredLogs.slice(offset, offset + limit)
   };
 }
 
@@ -193,19 +193,19 @@ function getLogStats() {
     total: logs.length,
     byType: {},
     byLevel: {},
-    recent: logs.slice(-10),
+    recent: logs.slice(-10)
   };
-  
+
   // 按类型统计
   logs.forEach(log => {
     stats.byType[log.type] = (stats.byType[log.type] || 0) + 1;
   });
-  
+
   // 按级别统计
   logs.forEach(log => {
     stats.byLevel[log.level] = (stats.byLevel[log.level] || 0) + 1;
   });
-  
+
   return stats;
 }
 
@@ -218,5 +218,5 @@ module.exports = {
   queryLogs,
   getLogStats,
   LOG_TYPES,
-  LOG_LEVELS,
+  LOG_LEVELS
 };

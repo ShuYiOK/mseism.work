@@ -217,39 +217,39 @@ describe('validateAndSanitize', () => {
   });
 
   test('should reject dangerous input with 400', () => {
-      mockReq.body = {
-        name: '<script>alert(1)</script>'
-      };
+    mockReq.body = {
+      name: '<script>alert(1)</script>'
+    };
 
-      validateAndSanitize(mockReq, mockRes, mockNext);
+    validateAndSanitize(mockReq, mockRes, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(400);
-      expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
-        success: false,
-        error: expect.objectContaining({
-          code: 'INPUT_VALIDATION_ERROR'
-        })
-      }));
-    });
+    expect(mockRes.status).toHaveBeenCalledWith(400);
+    expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+      success: false,
+      error: expect.objectContaining({
+        code: 'INPUT_VALIDATION_ERROR'
+      })
+    }));
+  });
 
-    test('should sanitize non-dangerous input', () => {
-      mockReq.body = {
-        name: '<strong>Bold</strong>'
-      };
+  test('should sanitize non-dangerous input', () => {
+    mockReq.body = {
+      name: '<strong>Bold</strong>'
+    };
 
-      validateAndSanitize(mockReq, mockRes, mockNext);
+    validateAndSanitize(mockReq, mockRes, mockNext);
 
-      expect(mockNext).toHaveBeenCalled();
-    });
+    expect(mockNext).toHaveBeenCalled();
+  });
 
-    test('should preserve safe HTML tags', () => {
-      mockReq.body = {
-        name: '<p>Safe paragraph</p>'
-      };
+  test('should preserve safe HTML tags', () => {
+    mockReq.body = {
+      name: '<p>Safe paragraph</p>'
+    };
 
-      validateAndSanitize(mockReq, mockRes, mockNext);
+    validateAndSanitize(mockReq, mockRes, mockNext);
 
-      expect(mockNext).toHaveBeenCalled();
-      expect(mockReq.body.name).toContain('<p>');
-    });
+    expect(mockNext).toHaveBeenCalled();
+    expect(mockReq.body.name).toContain('<p>');
+  });
 });

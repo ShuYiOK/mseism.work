@@ -55,12 +55,12 @@ async function recordCoordinateChange(deviceId, coodX, coodY, coodZ, changeType 
 async function detectAnomalousDevices() {
   try {
     console.log(`[AnomalyService] 开始检测异常设备 (时间窗口: ${TIME_WINDOW_HOURS}小时, 阈值: ${ANOMALY_THRESHOLD}次)`);
-    
+
     // 检测频繁上下线的设备
     const anomalies = await db.detectFrequentOnlineOfflineDevices(TIME_WINDOW_HOURS, ANOMALY_THRESHOLD);
-    
+
     console.log(`[AnomalyService] 检测到 ${anomalies.length} 个异常设备`);
-    
+
     // 保存异常记录
     for (const anomaly of anomalies) {
       try {
@@ -68,7 +68,7 @@ async function detectAnomalousDevices() {
           change_sequence: anomaly.change_sequence,
           detection_time: Date.now()
         };
-        
+
         await db.saveAnomaly(
           anomaly.device_id,
           'frequent_online_offline',
@@ -81,7 +81,7 @@ async function detectAnomalousDevices() {
         console.error(`[AnomalyService] 保存异常记录失败: ${error.message}`);
       }
     }
-    
+
     return anomalies;
   } catch (error) {
     console.error(`[AnomalyService] 检测异常设备失败: ${error.message}`);
@@ -99,7 +99,7 @@ async function getAnomalousDevices() {
       deviceId: device.device_id,
       deviceName: device.device_name,
       ipAddress: device.ip_address,
-      online: !!device.online,
+      online: Boolean(device.online),
       statusChangeCount: device.status_change_count,
       firstOccurrence: device.first_occurrence,
       lastOccurrence: device.last_occurrence,
@@ -118,16 +118,16 @@ async function getAnomalousDevices() {
 async function getDeviceAnomalyDetails(deviceId) {
   try {
     const details = await db.getAnomalyDetails(deviceId);
-    
+
     if (!details) {
       return null;
     }
-    
+
     return {
       deviceId: details.device_id,
       deviceName: details.device_name,
       ipAddress: details.ip_address,
-      online: !!details.online,
+      online: Boolean(details.online),
       currentCoordinates: {
         x: details.coodX,
         y: details.coodY,
@@ -168,12 +168,12 @@ function startAnomalyDetection() {
     console.log('[AnomalyService] 异常检测任务已在运行');
     return;
   }
-  
+
   console.log(`[AnomalyService] 启动异常检测定时任务 (间隔: ${DETECTION_INTERVAL_MS / 1000 / 60}分钟)`);
-  
+
   // 立即执行一次检测
   detectAnomalousDevices().catch(console.error);
-  
+
   // 设置定时任务
   detectionInterval = setInterval(() => {
     detectAnomalousDevices().catch(console.error);
@@ -223,7 +223,7 @@ async function handleCoordinateChange(device, oldCoordinates) {
     const dx = Math.abs(device.coodX - oldCoordinates.coodX);
     const dy = Math.abs(device.coodY - oldCoordinates.coodY);
     const dz = Math.abs(device.coodZ - oldCoordinates.coodZ);
-    
+
     if (dx > threshold || dy > threshold || dz > threshold) {
       await recordCoordinateChange(
         device.id,

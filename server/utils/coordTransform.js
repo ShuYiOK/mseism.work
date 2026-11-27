@@ -9,7 +9,8 @@
 
 const PI = Math.PI;
 const a = 6378245.0;
-const ee = 0.00669342162296594323;
+// 双精度浮点可表示的最大精度（原字面量末尾超出部分本就被丢弃，运行时值不变）
+const ee = 0.006693421622965943;
 
 /**
  * 判断坐标是否在中国境外（境外不做偏移，直接返回原值）
@@ -64,5 +65,5 @@ module.exports = {
   outOfChina,
   transformLat,
   transformLng,
-  wgs84ToGcj02,
+  wgs84ToGcj02
 };

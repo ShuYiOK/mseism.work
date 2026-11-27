@@ -14,7 +14,7 @@ const { ErrorCodes, createErrorResponse } = require('../utils/errorCodes');
  * @param {Function} next 下一个中间件
  */
 function authenticateToken(req, res, next) {
-  const authHeader = req.headers['authorization'];
+  const authHeader = req.headers.authorization;
 
   if (!authHeader) {
     return res.status(401).json(createErrorResponse(ErrorCodes.AUTH.TOKEN_MISSING));

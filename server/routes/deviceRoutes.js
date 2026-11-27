@@ -28,30 +28,30 @@ function recordPerformance(req, res, next) {
 // 获取所有设备（优化版：支持字段选择和分页）
 router.get('/', recordPerformance, apiRateLimit(), asyncHandler(async (req, res) => {
   const { fields, limit, offset, sort } = req.query;
-  
+
   // 字段选择优化
   const selectFields = QueryOptimizer.sanitizeFields(fields);
-  
+
   // 分页优化
   const effectiveLimit = QueryOptimizer.validateLimit(limit, 1000);
   const effectiveOffset = QueryOptimizer.validateOffset(offset);
-  
+
   const devices = await deviceService.getAllDevices();
-  
+
   // 在应用层处理字段选择
   let result = devices;
   if (selectFields) {
     result = devices.map(d => {
       const filtered = {};
       selectFields.forEach(f => {
-        if (d.hasOwnProperty(f)) {
+        if (Object.prototype.hasOwnProperty.call(d, f)) {
           filtered[f] = d[f];
         }
       });
       return filtered;
     });
   }
-  
+
   // 处理排序
   if (sort) {
     const sortField = sort.startsWith('-') ? sort.substring(1) : sort;
@@ -62,14 +62,14 @@ router.get('/', recordPerformance, apiRateLimit(), asyncHandler(async (req, res)
       return 0;
     });
   }
-  
+
   // 处理分页
   if (effectiveOffset > 0 || limit) {
     result = result.slice(effectiveOffset, effectiveOffset + effectiveLimit);
   }
-  
-  res.json({ 
-    success: true, 
+
+  res.json({
+    success: true,
     data: result,
     meta: {
       total: devices.length,

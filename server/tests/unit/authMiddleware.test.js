@@ -49,7 +49,7 @@ describe('authenticateToken', () => {
   });
 
   test('should reject request with invalid token format', () => {
-    mockReq.headers['authorization'] = 'InvalidFormat';
+    mockReq.headers.authorization = 'InvalidFormat';
 
     authenticateToken(mockReq, mockRes, mockNext);
 
@@ -65,7 +65,7 @@ describe('authenticateToken', () => {
   });
 
   test('should reject request with invalid Bearer format', () => {
-    mockReq.headers['authorization'] = 'Basic sometoken';
+    mockReq.headers.authorization = 'Basic sometoken';
 
     authenticateToken(mockReq, mockRes, mockNext);
 
@@ -81,7 +81,7 @@ describe('authenticateToken', () => {
 
   test('should accept valid token', () => {
     const token = jwt.sign({ userId: '123', role: 'user' }, 'test-secret-key');
-    mockReq.headers['authorization'] = `Bearer ${token}`;
+    mockReq.headers.authorization = `Bearer ${token}`;
 
     authenticateToken(mockReq, mockRes, mockNext);
 
@@ -96,7 +96,7 @@ describe('authenticateToken', () => {
       'test-secret-key',
       { expiresIn: '-1s' }
     );
-    mockReq.headers['authorization'] = `Bearer ${token}`;
+    mockReq.headers.authorization = `Bearer ${token}`;
 
     authenticateToken(mockReq, mockRes, mockNext);
 
@@ -111,7 +111,7 @@ describe('authenticateToken', () => {
   });
 
   test('should reject invalid token', () => {
-    mockReq.headers['authorization'] = 'Bearer invalid.token.here';
+    mockReq.headers.authorization = 'Bearer invalid.token.here';
 
     authenticateToken(mockReq, mockRes, mockNext);
 

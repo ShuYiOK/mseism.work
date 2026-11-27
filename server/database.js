@@ -26,7 +26,7 @@ const RECONNECT_DELAY = 5000; // 重连延迟5秒
 async function initDatabaseConnection() {
   // 强制使用MySQL
   const mysql = require('mysql2/promise');
-  
+
   try {
     // 尝试连接到MySQL服务器（不指定数据库）
     console.log('尝试连接到MySQL服务器...');
@@ -36,7 +36,7 @@ async function initDatabaseConnection() {
       user: config.database.user,
       password: config.database.password ? '********' : '空'
     });
-    
+
     const connection = await mysql.createConnection({
       host: config.database.host,
       port: config.database.port,
@@ -45,9 +45,9 @@ async function initDatabaseConnection() {
       multipleStatements: true,
       connectTimeout: 10000
     });
-    
+
     console.log('MySQL服务器连接成功！');
-    
+
     // 尝试创建数据库
     try {
       console.log(`尝试创建数据库 ${config.database.database}...`);
@@ -56,11 +56,11 @@ async function initDatabaseConnection() {
     } catch (error) {
       console.error('创建数据库失败:', error.message);
     }
-    
+
     // 关闭临时连接
     await connection.end();
     console.log('临时连接已关闭');
-    
+
     // 创建连接池（指定数据库）
     console.log('创建MySQL连接池...');
     db = mysql.createPool({
@@ -74,19 +74,19 @@ async function initDatabaseConnection() {
       queueLimit: 0,
       connectTimeout: 10000
     });
-    
+
     // 测试连接池
     console.log('测试MySQL连接池...');
     const poolConnection = await db.getConnection();
     console.log('MySQL连接池创建成功！');
     poolConnection.release();
-    
+
     // MySQL 查询方法
     query = async (sql, params = []) => {
       const [rows] = await db.execute(sql, params);
       return rows;
     };
-    
+
     console.log('使用 MySQL 数据库');
     return 'mysql';
   } catch (error) {
@@ -114,26 +114,26 @@ async function checkPoolHealth() {
     console.warn('[健康检查] 数据库连接池不存在');
     return false;
   }
-  
+
   try {
     const connection = await db.getConnection();
     await connection.ping();
     connection.release();
-    
+
     lastHealthCheckTime = Date.now();
     connectionErrors = 0; // 重置错误计数
-    
+
     return true;
   } catch (error) {
     connectionErrors++;
     console.error(`[健康检查] 数据库连接池健康检查失败 (错误次数: ${connectionErrors}/${MAX_CONNECTION_ERRORS}):`, error.message);
-    
+
     // 超过最大错误次数，尝试重连
     if (connectionErrors >= MAX_CONNECTION_ERRORS && !isReconnecting) {
       console.warn('[健康检查] 连续错误次数过多，尝试重新连接数据库...');
       await reconnectDatabase();
     }
-    
+
     return false;
   }
 }
@@ -147,7 +147,7 @@ function getPoolStatus() {
       message: '数据库连接池未初始化'
     };
   }
-  
+
   try {
     // mysql2 连接池的状态信息
     const poolInfo = {
@@ -157,7 +157,7 @@ function getPoolStatus() {
       connectionErrors: connectionErrors,
       isReconnecting: isReconnecting
     };
-    
+
     return poolInfo;
   } catch (error) {
     return {
@@ -174,14 +174,14 @@ async function reconnectDatabase() {
     console.log('[重连] 已有重连任务正在进行中，跳过');
     return false;
   }
-  
+
   isReconnecting = true;
   console.log('[重连] 开始尝试重新连接数据库...');
-  
+
   try {
     // 停止健康检查
     stopHealthCheck();
-    
+
     // 关闭旧连接池
     if (db) {
       try {
@@ -191,32 +191,32 @@ async function reconnectDatabase() {
         console.warn('[重连] 关闭旧连接池时出错:', err.message);
       }
     }
-    
+
     // 等待一段时间后重连
     await new Promise(resolve => setTimeout(resolve, RECONNECT_DELAY));
-    
+
     // 重新初始化连接
     await initDatabaseConnection();
-    
+
     // 重置状态
     connectionErrors = 0;
     isReconnecting = false;
-    
+
     // 重新启动健康检查
     startHealthCheck();
-    
+
     console.log('[重连] 数据库重连成功！');
     return true;
   } catch (error) {
     isReconnecting = false;
     console.error('[重连] 数据库重连失败:', error.message);
-    
+
     // 继续尝试重连
     setTimeout(() => {
       console.log('[重连] 将在 10 秒后再次尝试重连...');
       reconnectDatabase();
     }, 10000);
-    
+
     return false;
   }
 }
@@ -226,12 +226,12 @@ function startHealthCheck() {
   if (healthCheckInterval) {
     clearInterval(healthCheckInterval);
   }
-  
+
   console.log(`[健康检查] 启动数据库连接池健康检查，间隔: ${HEALTH_CHECK_INTERVAL / 1000}秒`);
-  
+
   // 立即执行一次检查
   checkPoolHealth();
-  
+
   // 定时检查
   healthCheckInterval = setInterval(async () => {
     await checkPoolHealth();
@@ -285,7 +285,7 @@ async function createIndexIfNotExists(tableName, indexName, indexDef) {
 function calculateDeviceHash(device) {
   // 确保 online 字段使用数字类型进行哈希计算
   const onlineValue = typeof device.online === 'boolean' ? (device.online ? 1 : 0) : device.online;
-  
+
   const dataStr = JSON.stringify({
     status: device.status,
     online: onlineValue,
@@ -303,22 +303,22 @@ async function migrateDatabase() {
     // 检查列是否存在
     const columns = await query('SHOW COLUMNS FROM devices WHERE Field = ?', ['sync_hash']);
     const hasSyncHash = columns.length > 0;
-    
+
     if (!hasSyncHash) {
       console.log('[迁移] 添加 sync_hash 字段到 devices 表...');
       await query('ALTER TABLE devices ADD COLUMN sync_hash VARCHAR(32)');
 
       // 创建索引（兼容所有 MySQL 版本）
       await createIndexIfNotExists('devices', 'idx_devices_hash', 'devices(sync_hash)');
-      
+
       // 为现有设备计算哈希
       const devices = await query('SELECT * FROM devices');
-      
+
       for (const device of devices) {
         const hash = calculateDeviceHash(device);
         await query('UPDATE devices SET sync_hash = ? WHERE id = ?', [hash, device.id]);
       }
-      
+
       console.log(`[迁移] 已为 ${devices.length} 台设备计算哈希值`);
     }
   } catch (error) {
@@ -331,7 +331,7 @@ async function initDatabase() {
   try {
     // 确保数据库连接已初始化
     await initDatabaseConnection();
-    
+
     // MySQL 表创建
     await query(`
       CREATE TABLE IF NOT EXISTS devices (
@@ -486,7 +486,7 @@ async function initDatabase() {
     await migrateDatabase();
 
     console.log('数据库初始化完成');
-    
+
     // 启动连接池健康检查
     startHealthCheck();
   } catch (error) {
@@ -504,10 +504,10 @@ async function getAllDevices() {
   if (cachedDevices) {
     return cachedDevices;
   }
-  
+
   // MySQL 查询
   const devices = await query('SELECT * FROM devices ORDER BY id');
-  
+
   // 移除 sync_hash 字段，不返回给前端（内部优化字段）
   // 将 online 字段从数字转换为布尔值
   const processedDevices = devices.map(d => {
@@ -517,10 +517,10 @@ async function getAllDevices() {
       online: online === 1
     };
   });
-  
+
   // 存入缓存
   cache.set(cache.KEYS.ALL_DEVICES, processedDevices, cache.CONFIG.DEVICES_TTL);
-  
+
   return processedDevices;
 }
 
@@ -532,21 +532,21 @@ async function getDeviceById(id) {
   if (cachedDevice) {
     return cachedDevice;
   }
-  
+
   // MySQL 查询
   const devices = await query('SELECT * FROM devices WHERE id = ?', [id]);
   const device = devices[0];
-  
+
   if (device) {
     const { sync_hash, online, ...deviceData } = device;
     const processedDevice = {
       ...deviceData,
       online: online === 1
     };
-    
+
     // 存入缓存
     cache.set(cacheKey, processedDevice, cache.CONFIG.DEVICES_TTL);
-    
+
     return processedDevice;
   }
   return null;
@@ -562,7 +562,7 @@ async function syncDevices(remoteDevices) {
 
   const now = Math.floor(Date.now() / 1000);
   const startTime = Date.now();
-  
+
   console.log(`[syncDevices] 开始同步 ${remoteDevices.length} 台设备...`);
 
   // 标准化所有设备数据
@@ -622,10 +622,10 @@ async function syncDevices(remoteDevices) {
 
   // 获取连接并开始事务
   const connection = await db.getConnection();
-  
+
   try {
     await connection.beginTransaction();
-    
+
     let processedCount = 0;
 
     for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
@@ -678,21 +678,21 @@ async function syncDevices(remoteDevices) {
           sync_hash = VALUES(sync_hash),
           updated_at = VALUES(updated_at)
       `;
-      
+
       await connection.execute(sql, values);
       processedCount += batch.length;
-      
+
       // 每处理完一批输出进度
       if (batches.length > 1) {
         console.log(`[syncDevices] 批次 ${batchIndex + 1}/${batches.length} 完成，已处理 ${processedCount}/${normalizedDevices.length} 台设备`);
       }
     }
-    
+
     await connection.commit();
-    
+
     const duration = Date.now() - startTime;
     console.log(`[syncDevices] 同步完成！共处理 ${normalizedDevices.length} 台设备，耗时 ${duration}ms`);
-    
+
   } catch (error) {
     await connection.rollback();
     console.error('[syncDevices] 同步失败，已回滚:', error.message);
@@ -703,7 +703,7 @@ async function syncDevices(remoteDevices) {
 
   // 清除设备相关缓存
   cache.clearDeviceCache();
-  
+
   // 获取更新后的所有设备
   return await getAllDevices();
 }
@@ -712,10 +712,10 @@ async function syncDevices(remoteDevices) {
 async function getDeviceChanges(newDevices) {
   // 直接从数据库获取设备信息（包含 sync_hash）
   const oldDevices = await query('SELECT id, sync_hash FROM devices');
-  
+
   const oldDevicesMap = new Map(oldDevices.map(d => [d.id, d]));
   const newMap = new Map(newDevices.map(d => [d.id, d]));
-  
+
   const changes = {
     added: [],
     updated: [],
@@ -736,7 +736,7 @@ async function getDeviceChanges(newDevices) {
       };
       const newHash = calculateDeviceHash(deviceForHash);
       const hasChanges = oldDevice.sync_hash !== newHash;
-      
+
       if (hasChanges) {
         changes.updated.push(newDevice);
       }
@@ -780,7 +780,7 @@ async function getDeviceStats() {
   if (cachedStats) {
     return cachedStats;
   }
-  
+
   const result = await query(`
     SELECT 
       COUNT(*) as total,
@@ -789,10 +789,10 @@ async function getDeviceStats() {
     FROM devices
   `);
   const stats = result[0];
-  
+
   // 存入缓存
   cache.set(cache.KEYS.DEVICE_STATS, stats, cache.CONFIG.STATS_TTL);
-  
+
   return stats;
 }
 
@@ -805,7 +805,7 @@ async function getAllGroups() {
   if (cachedGroups) {
     return cachedGroups;
   }
-  
+
   const groups = await query(`
     SELECT 
       g.*,
@@ -815,10 +815,10 @@ async function getAllGroups() {
     GROUP BY g.id
     ORDER BY g.sort_order, g.name
   `);
-  
+
   // 存入缓存
   cache.set(cache.KEYS.ALL_GROUPS, groups, cache.CONFIG.GROUPS_TTL);
-  
+
   return groups;
 }
 
@@ -830,7 +830,7 @@ async function getGroupById(id) {
   if (cachedGroup) {
     return cachedGroup;
   }
-  
+
   const groups = await query(`
     SELECT 
       g.*,
@@ -841,12 +841,12 @@ async function getGroupById(id) {
     GROUP BY g.id
   `, [id]);
   const group = groups[0];
-  
+
   if (group) {
     // 存入缓存
     cache.set(cacheKey, group, cache.CONFIG.GROUPS_TTL);
   }
-  
+
   return group;
 }
 
@@ -859,10 +859,10 @@ async function createGroup(name, description = '', color = '#667eea', sort_order
       INSERT INTO device_groups (id, name, description, color, sort_order)
       VALUES (?, ?, ?, ?, ?)
     `, [id, name, description, color, sort_order]);
-    
+
     // 清除分组相关缓存
     cache.clearGroupCache();
-    
+
     const group = await getGroupById(id);
     console.log('创建分组成功:', group);
     return group;
@@ -886,10 +886,10 @@ async function updateGroup(id, name, description, color, sort_order = 0) {
         updated_at = UNIX_TIMESTAMP()
       WHERE id = ?
     `, [name, description, color, sort_order, id]);
-    
+
     // 清除分组相关缓存
     cache.clearGroupCache();
-    
+
     const group = await getGroupById(id);
     console.log('更新分组成功:', group);
     return group;
@@ -919,7 +919,7 @@ async function addDeviceToGroup(deviceId, groupId) {
       err.code = 'DEVICE_NOT_FOUND';
       throw err;
     }
-    
+
     // 检查分组是否存在
     const groupExists = await getGroupById(groupId);
     if (!groupExists) {
@@ -941,13 +941,13 @@ async function addDeviceToGroup(deviceId, groupId) {
       err.existingGroup = { id: existingGroup.id, name: existingGroup.name, color: existingGroup.color };
       throw err;
     }
-    
+
     await query(`
       INSERT INTO device_group_mapping (id, device_id, group_id)
       VALUES (?, ?, ?)
     `, [id, deviceId, groupId]);
     console.log(`[DB] 添加设备到分组：${deviceId} -> ${groupId}, 结果：成功`);
-    
+
     // 清除相关缓存（包括设备列表缓存，确保 getAvailableDevicesForGroup 获取最新数据）
     cache.clearDeviceCache();
     cache.clearGroupCache();
@@ -955,7 +955,7 @@ async function addDeviceToGroup(deviceId, groupId) {
     cache.del(cache.KEYS.GROUPS_WITH_DEVICES);
     cache.del(cache.KEYS.DEVICE_GROUP_MAPPINGS);
     cache.del(cache.KEYS.GROUP_STATS);
-    
+
     return true;
   } catch (error) {
     console.error(`[DB] 添加设备到分组失败：${error.message}`);
@@ -972,7 +972,7 @@ async function removeDeviceFromGroup(deviceId, groupId) {
     DELETE FROM device_group_mapping 
     WHERE device_id = ? AND group_id = ?
   `, [deviceId, groupId]);
-  
+
   // 清除相关缓存（包括设备列表缓存，确保 getAvailableDevicesForGroup 获取最新数据）
   cache.clearDeviceCache();
   cache.clearGroupCache();
@@ -980,7 +980,7 @@ async function removeDeviceFromGroup(deviceId, groupId) {
   cache.del(cache.KEYS.GROUPS_WITH_DEVICES);
   cache.del(cache.KEYS.DEVICE_GROUP_MAPPINGS);
   cache.del(cache.KEYS.GROUP_STATS);
-  
+
   return result;
 }
 
@@ -992,7 +992,7 @@ async function getGroupDevices(groupId) {
     WHERE m.group_id = ?
     ORDER BY d.id
   `, [groupId]);
-  
+
   // 移除 sync_hash 字段
   return devices.map(d => {
     const { sync_hash, ...device } = d;
@@ -1016,14 +1016,14 @@ async function getDevicesByIds(deviceIds) {
   if (!deviceIds || deviceIds.length === 0) {
     return [];
   }
-  
+
   const placeholders = deviceIds.map(() => '?').join(',');
   const devices = await query(`
     SELECT * FROM devices 
     WHERE id IN (${placeholders})
     ORDER BY id
   `, deviceIds);
-  
+
   // 移除 sync_hash 字段，将 online 字段从数字转换为布尔值
   return devices.map(d => {
     const { sync_hash, online, ...device } = d;
@@ -1039,9 +1039,9 @@ async function getGroupsByIds(groupIds) {
   if (!groupIds || groupIds.length === 0) {
     return [];
   }
-  
+
   const placeholders = groupIds.map(() => '?').join(',');
-  
+
   return await query(`
     SELECT 
       g.*,
@@ -1061,7 +1061,7 @@ async function getAllGroupsWithDevices() {
   if (cachedGroups) {
     return cachedGroups;
   }
-  
+
   const rows = await query(`
     SELECT 
       g.id as group_id,
@@ -1090,10 +1090,10 @@ async function getAllGroupsWithDevices() {
     LEFT JOIN devices d ON m.device_id = d.id
     ORDER BY g.sort_order, g.name, d.id
   `);
-  
+
   // 转换为分组对象格式
   const groups = {};
-  
+
   rows.forEach(row => {
     if (!groups[row.group_id]) {
       groups[row.group_id] = {
@@ -1106,35 +1106,35 @@ async function getAllGroupsWithDevices() {
         devices: []
       };
     }
-    
+
     if (row.device_id) {
-        groups[row.group_id].device_count++;
-        groups[row.group_id].devices.push({
-          id: row.device_id,
-          name: row.device_name,
-          ip_address: row.ip_address,
-          mac_address: row.mac_address,
-          status: row.device_status,
-          online: row.online === 1,
-          cpu_usage: row.cpu_usage,
-          memory_usage: row.memory_usage,
-          storage_usage: row.storage_usage,
-          temperature: row.temperature,
-          volt: row.volt,
-          delay: row.delay,
-          delay2: row.delay2,
-          coodX: row.coodX,
-          coodY: row.coodY,
-          coodZ: row.coodZ
+      groups[row.group_id].device_count++;
+      groups[row.group_id].devices.push({
+        id: row.device_id,
+        name: row.device_name,
+        ip_address: row.ip_address,
+        mac_address: row.mac_address,
+        status: row.device_status,
+        online: row.online === 1,
+        cpu_usage: row.cpu_usage,
+        memory_usage: row.memory_usage,
+        storage_usage: row.storage_usage,
+        temperature: row.temperature,
+        volt: row.volt,
+        delay: row.delay,
+        delay2: row.delay2,
+        coodX: row.coodX,
+        coodY: row.coodY,
+        coodZ: row.coodZ
       });
     }
   });
-  
+
   const result = Object.values(groups);
-  
+
   // 存入缓存
   cache.set(cache.KEYS.GROUPS_WITH_DEVICES, result, cache.CONFIG.GROUPS_TTL);
-  
+
   return result;
 }
 
@@ -1146,19 +1146,19 @@ async function getOnlineDevices(limit = null) {
   if (cachedDevices) {
     return cachedDevices;
   }
-  
+
   let sql = `
     SELECT * FROM devices 
     WHERE online = 1
     ORDER BY id
   `;
-  
+
   if (limit) {
     sql += ` LIMIT ${limit}`;
   }
-  
+
   const devices = await query(sql);
-  
+
   // 移除 sync_hash 字段，将 online 字段从数字转换为布尔值
   const processedDevices = devices.map(d => {
     const { sync_hash, online, ...device } = d;
@@ -1167,10 +1167,10 @@ async function getOnlineDevices(limit = null) {
       online: online === 1
     };
   });
-  
+
   // 存入缓存
   cache.set(cacheKey, processedDevices, cache.CONFIG.DEVICES_TTL);
-  
+
   return processedDevices;
 }
 
@@ -1182,19 +1182,19 @@ async function getOfflineDevices(limit = null) {
   if (cachedDevices) {
     return cachedDevices;
   }
-  
+
   let sql = `
     SELECT * FROM devices 
     WHERE online = 0
     ORDER BY id
   `;
-  
+
   if (limit) {
     sql += ` LIMIT ${limit}`;
   }
-  
+
   const devices = await query(sql);
-  
+
   // 移除 sync_hash 字段，将 online 字段从数字转换为布尔值
   const processedDevices = devices.map(d => {
     const { sync_hash, online, ...device } = d;
@@ -1203,10 +1203,10 @@ async function getOfflineDevices(limit = null) {
       online: online === 1
     };
   });
-  
+
   // 存入缓存
   cache.set(cacheKey, processedDevices, cache.CONFIG.DEVICES_TTL);
-  
+
   return processedDevices;
 }
 
@@ -1217,7 +1217,7 @@ async function getDeviceGroupMappings() {
   if (cachedMappings) {
     return cachedMappings;
   }
-  
+
   const mappings = await query(`
     SELECT 
       m.device_id,
@@ -1228,25 +1228,25 @@ async function getDeviceGroupMappings() {
     INNER JOIN device_groups g ON m.group_id = g.id
     ORDER BY m.device_id, m.group_id
   `);
-  
+
   // 转换为设备ID -> 分组列表的映射
   const result = {};
-  
+
   mappings.forEach(m => {
     if (!result[m.device_id]) {
       result[m.device_id] = [];
     }
-    
+
     result[m.device_id].push({
       id: m.group_id,
       name: m.group_name,
       color: m.group_color
     });
   });
-  
+
   // 存入缓存
   cache.set(cache.KEYS.DEVICE_GROUP_MAPPINGS, result, cache.CONFIG.MAPPINGS_TTL);
-  
+
   return result;
 }
 
@@ -1257,7 +1257,7 @@ async function getAllDevicesWithGroups() {
   if (cachedDevices) {
     return cachedDevices;
   }
-  
+
   const rows = await query(`
     SELECT 
       d.id,
@@ -1281,10 +1281,10 @@ async function getAllDevicesWithGroups() {
     LEFT JOIN device_groups g ON m.group_id = g.id
     ORDER BY d.id
   `);
-  
+
   // 转换为设备对象格式
   const devices = {};
-  
+
   rows.forEach(row => {
     if (!devices[row.id]) {
       devices[row.id] = {
@@ -1304,7 +1304,7 @@ async function getAllDevicesWithGroups() {
         groups: []
       };
     }
-    
+
     if (row.group_id) {
       devices[row.id].groups.push({
         id: row.group_id,
@@ -1313,12 +1313,12 @@ async function getAllDevicesWithGroups() {
       });
     }
   });
-  
+
   const result = Object.values(devices);
-  
+
   // 存入缓存
   cache.set(cache.KEYS.DEVICES_WITH_GROUPS, result, cache.CONFIG.DEVICES_TTL);
-  
+
   return result;
 }
 
@@ -1329,13 +1329,13 @@ async function getDevicesByStatus(status, limit = null) {
     WHERE status = ?
     ORDER BY id
   `;
-  
+
   if (limit) {
     sql += ` LIMIT ${limit}`;
   }
-  
+
   const devices = await query(sql, [status]);
-  
+
   // 移除 sync_hash 字段
   return devices.map(d => {
     const { sync_hash, ...device } = d;
@@ -1350,7 +1350,7 @@ async function getGroupDeviceStats() {
   if (cachedStats) {
     return cachedStats;
   }
-  
+
   const stats = await query(`
     SELECT 
       g.id,
@@ -1365,10 +1365,10 @@ async function getGroupDeviceStats() {
     GROUP BY g.id, g.name, g.color
     ORDER BY g.sort_order, g.name
   `);
-  
+
   // 存入缓存
   cache.set(cache.KEYS.GROUP_STATS, stats, cache.CONFIG.STATS_TTL);
-  
+
   return stats;
 }
 
@@ -1376,28 +1376,28 @@ async function getGroupDeviceStats() {
 async function logDeviceStatusChange(deviceId, status, ipAddress = null, metadata = null) {
   const id = uuidv4();
   const timestamp = Math.floor(Date.now() / 1000);
-  
+
   await query(`
     INSERT INTO device_status_logs (id, device_id, status, timestamp, ip_address, metadata)
     VALUES (?, ?, ?, ?, ?, ?)
   `, [id, deviceId, status, timestamp, ipAddress, metadata ? JSON.stringify(metadata) : null]);
-  
+
   console.log(`[DB] 记录设备状态变化: ${deviceId} -> ${status}`);
-  
+
   return { id, deviceId, status, timestamp };
 }
 
 // 获取设备状态变化历史
 async function getDeviceStatusHistory(deviceId, hoursAgo = 24, limit = 500) {
   const timestamp = Math.floor(Date.now() / 1000) - (hoursAgo * 3600);
-  
+
   const logs = await query(`
     SELECT * FROM device_status_logs
     WHERE device_id = ? AND timestamp >= ?
     ORDER BY timestamp DESC
     LIMIT ?
   `, [deviceId, timestamp, limit]);
-  
+
   return logs;
 }
 
@@ -1405,35 +1405,35 @@ async function getDeviceStatusHistory(deviceId, hoursAgo = 24, limit = 500) {
 async function logCoordinateChange(deviceId, coodX, coodY, coodZ, changeType = 'update') {
   const id = uuidv4();
   const timestamp = Math.floor(Date.now() / 1000);
-  
+
   await query(`
     INSERT INTO device_coordinate_logs (id, device_id, coodX, coodY, coodZ, timestamp, change_type)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `, [id, deviceId, coodX, coodY, coodZ, timestamp, changeType]);
-  
+
   console.log(`[DB] 记录坐标变化: ${deviceId} -> (${coodX}, ${coodY}, ${coodZ})`);
-  
+
   return { id, deviceId, coodX, coodY, coodZ, timestamp, changeType };
 }
 
 // 获取设备坐标变化历史
 async function getCoordinateHistory(deviceId, hoursAgo = 24, limit = 500) {
   const timestamp = Math.floor(Date.now() / 1000) - (hoursAgo * 3600);
-  
+
   const logs = await query(`
     SELECT * FROM device_coordinate_logs
     WHERE device_id = ? AND timestamp >= ?
     ORDER BY timestamp DESC
     LIMIT ?
   `, [deviceId, timestamp, limit]);
-  
+
   return logs;
 }
 
 // 检测频繁上下线的异常设备
 async function detectFrequentOnlineOfflineDevices(hoursAgo = 24, threshold = 3) {
   const timestamp = Math.floor(Date.now() / 1000) - (hoursAgo * 3600);
-  
+
   const anomalies = await query(`
     SELECT 
       device_id,
@@ -1447,7 +1447,7 @@ async function detectFrequentOnlineOfflineDevices(hoursAgo = 24, threshold = 3) 
     HAVING COUNT(*) > ?
     ORDER BY status_change_count DESC
   `, [timestamp, threshold]);
-  
+
   return anomalies;
 }
 
@@ -1455,7 +1455,7 @@ async function detectFrequentOnlineOfflineDevices(hoursAgo = 24, threshold = 3) 
 async function saveAnomaly(deviceId, anomalyType, statusChangeCount, firstOccurrence, lastOccurrence, details) {
   const now = Math.floor(Date.now() / 1000);
   const id = uuidv4();
-  
+
   await query(`
     INSERT INTO device_anomalies (id, device_id, anomaly_type, status_change_count, first_occurrence, last_occurrence, details, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1466,7 +1466,7 @@ async function saveAnomaly(deviceId, anomalyType, statusChangeCount, firstOccurr
       details = VALUES(details),
       updated_at = VALUES(updated_at)
   `, [id, deviceId, anomalyType, statusChangeCount, firstOccurrence, lastOccurrence, JSON.stringify(details), now, now]);
-  
+
   console.log(`[DB] 保存异常记录: ${deviceId} (${anomalyType})`);
   return id;
 }
@@ -1474,7 +1474,7 @@ async function saveAnomaly(deviceId, anomalyType, statusChangeCount, firstOccurr
 // 获取异常设备列表（带设备信息）
 async function getAnomalousDevices(hoursAgo = 24) {
   const timestamp = Math.floor(Date.now() / 1000) - (hoursAgo * 3600);
-  
+
   const anomalies = await query(`
     SELECT 
       a.*,
@@ -1488,7 +1488,7 @@ async function getAnomalousDevices(hoursAgo = 24) {
       AND a.status_change_count > 3
     ORDER BY a.status_change_count DESC
   `, [timestamp]);
-  
+
   return anomalies;
 }
 
@@ -1507,14 +1507,14 @@ async function getAnomalyDetails(deviceId) {
     JOIN devices d ON a.device_id = d.id
     WHERE a.device_id = ?
   `, [deviceId]);
-  
+
   if (anomaly.length === 0) {
     return null;
   }
-  
+
   const statusHistory = await getDeviceStatusHistory(deviceId, 24);
   const coordinateHistory = await getCoordinateHistory(deviceId, 24);
-  
+
   return {
     ...anomaly[0],
     statusHistory,
@@ -1525,12 +1525,12 @@ async function getAnomalyDetails(deviceId) {
 // 清理过期的异常记录
 async function cleanupOldAnomalies(daysAgo = 7) {
   const timestamp = Math.floor(Date.now() / 1000) - (daysAgo * 24 * 3600);
-  
+
   const result = await query(`
     DELETE FROM device_anomalies
     WHERE last_occurrence < ? AND anomaly_type = 'frequent_online_offline'
   `, [timestamp]);
-  
+
   console.log(`[DB] 清理过期异常记录: ${result.affectedRows} 条`);
   return result.affectedRows;
 }
@@ -1644,13 +1644,13 @@ async function getDownloadRecords({ limit = 50, offset = 0, groupId, groupName, 
 
 // 根据 ID 获取单条下载记录
 async function getDownloadRecordById(id) {
-  const rows = await query(`SELECT * FROM group_change_records WHERE id = ? LIMIT 1`, [id]);
+  const rows = await query('SELECT * FROM group_change_records WHERE id = ? LIMIT 1', [id]);
   return rows[0] || null;
 }
 
 // 根据 ID 删除下载记录（仅删 DB 记录，不删文件）
 async function deleteDownloadRecord(id) {
-  const result = await query(`DELETE FROM group_change_records WHERE id = ?`, [id]);
+  const result = await query('DELETE FROM group_change_records WHERE id = ?', [id]);
   return result.affectedRows;
 }
 

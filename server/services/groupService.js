@@ -125,8 +125,6 @@ async function getGroupDeviceStats() {
  * @returns {Promise<Array>} 可用设备列表，每个设备包含 assignedGroup 信息
  */
 async function getAvailableDevicesForGroup(groupId) {
-  const db = require('../database');
-
   const group = await db.getGroupById(groupId);
   if (!group) {
     throw new Error('分组不存在');

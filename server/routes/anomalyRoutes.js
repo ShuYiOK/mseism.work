@@ -31,7 +31,7 @@ router.get('/', apiRateLimit(), asyncHandler(async (req, res) => {
  */
 router.post('/detect', apiRateLimit(), asyncHandler(async (req, res) => {
   const anomalies = await anomalyService.detectAnomalousDevices();
-  
+
   res.json({
     success: true,
     message: `检测完成，发现 ${anomalies.length} 个异常设备`,
@@ -46,7 +46,7 @@ router.post('/detect', apiRateLimit(), asyncHandler(async (req, res) => {
 router.get('/:deviceId', apiRateLimit(), asyncHandler(async (req, res) => {
   const { deviceId } = req.params;
   const details = await anomalyService.getDeviceAnomalyDetails(deviceId);
-  
+
   if (!details) {
     res.status(404).json({
       success: false,
@@ -54,7 +54,7 @@ router.get('/:deviceId', apiRateLimit(), asyncHandler(async (req, res) => {
     });
     return;
   }
-  
+
   res.json({
     success: true,
     data: details
@@ -68,10 +68,10 @@ router.get('/:deviceId', apiRateLimit(), asyncHandler(async (req, res) => {
 router.get('/:deviceId/status-history', apiRateLimit(), asyncHandler(async (req, res) => {
   const { deviceId } = req.params;
   const hoursAgo = Math.min(Math.max(parseInt(req.query.hours) || 24, 1), 720);
-  
+
   const db = require('../database');
   const history = await db.getDeviceStatusHistory(deviceId, hoursAgo);
-  
+
   res.json({
     success: true,
     data: history.map(log => ({
@@ -90,10 +90,10 @@ router.get('/:deviceId/status-history', apiRateLimit(), asyncHandler(async (req,
 router.get('/:deviceId/coordinate-history', apiRateLimit(), asyncHandler(async (req, res) => {
   const { deviceId } = req.params;
   const hoursAgo = Math.min(Math.max(parseInt(req.query.hours) || 24, 1), 720);
-  
+
   const db = require('../database');
   const history = await db.getCoordinateHistory(deviceId, hoursAgo);
-  
+
   res.json({
     success: true,
     data: history.map(log => ({

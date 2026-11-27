@@ -49,7 +49,6 @@ function resolveCjkFont() {
   return CJK_FONT_FAMILY;
 }
 
-
 function getSharp() {
   if (_sharp === null) {
     try { _sharp = require('sharp'); } catch { _sharp = undefined; }
@@ -67,7 +66,7 @@ function getCanvas() {
  * 判断依赖是否就绪（供外部判断截图能力）
  */
 function isRendererAvailable() {
-  return !!getSharp() && !!getCanvas();
+  return Boolean(getSharp()) && Boolean(getCanvas());
 }
 
 /**
@@ -248,7 +247,7 @@ async function composeBaseMap(validDevices) {
     minLng: tile2lng(minTileX, z),
     maxLng: tile2lng(maxTileX + 1, z),
     maxLat: tile2lat(minTileY, z),
-    minLat: tile2lat(maxTileY + 1, z),
+    minLat: tile2lat(maxTileY + 1, z)
   };
 
   // 按设备包围盒裁剪并放大到目标输出尺寸，让台站铺满整张截图
@@ -319,7 +318,7 @@ async function cropToDevices(sharp, buffer, geo, validDevices) {
     minLng: geo.minLng + (left / geo.width) * (geo.maxLng - geo.minLng),
     maxLng: geo.minLng + (right / geo.width) * (geo.maxLng - geo.minLng),
     maxLat: geo.maxLat - (top / geo.height) * (geo.maxLat - geo.minLat),
-    minLat: geo.maxLat - (bottom / geo.height) * (geo.maxLat - geo.minLat),
+    minLat: geo.maxLat - (bottom / geo.height) * (geo.maxLat - geo.minLat)
   };
   return { buffer: outBuffer, geo: geoOut };
 }
@@ -392,7 +391,7 @@ async function drawOverlay(baseBuffer, geo, validDevices, group, fallback) {
  * 设备标签文本：优先使用短编号（如 "24007"），编号缺失或过长时退回设备名称。
  */
 function labelForDevice(d) {
-  const id = d && d.id != null ? String(d.id).trim() : '';
+  const id = d && d.id !== null && d.id !== undefined ? String(d.id).trim() : '';
   if (id && id.length <= 12) return id;
   const nm = d && (d.name || d.device) ? String(d.name || d.device).trim() : '';
   return nm || id || '?';
@@ -670,7 +669,7 @@ function buildFallbackGeo(validDevices) {
   return {
     width, height,
     minLat: minLat - latPad, maxLat: maxLat + latPad,
-    minLng: minLng - lngPad, maxLng: maxLng + lngPad,
+    minLng: minLng - lngPad, maxLng: maxLng + lngPad
   };
 }
 
@@ -702,5 +701,5 @@ async function renderPlaceholder(outPath, group, message) {
 module.exports = {
   isRendererAvailable,
   parseValidDevices,
-  renderGroupMapPng,
+  renderGroupMapPng
 };

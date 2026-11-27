@@ -45,12 +45,12 @@ const Permission = {
   DEVICE_READ: 'device:read',
   DEVICE_WRITE: 'device:write',
   DEVICE_DELETE: 'device:delete',
-  
+
   // 分组相关
   GROUP_READ: 'group:read',
   GROUP_WRITE: 'group:write',
   GROUP_DELETE: 'group:delete',
-  
+
   // 系统相关
   SYSTEM_MANAGE: 'system:manage',
   SYSTEM_MONITOR: 'system:monitor',
@@ -156,13 +156,13 @@ async function initUserDatabase() {
 
     // 创建索引
     try {
-      await dbModule.query(`CREATE INDEX idx_users_username ON users(username)`);
-      await dbModule.query(`CREATE INDEX idx_users_email ON users(email)`);
-      await dbModule.query(`CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens(user_id)`);
-      await dbModule.query(`CREATE INDEX idx_refresh_tokens_token ON refresh_tokens(token)`);
-      await dbModule.query(`CREATE INDEX idx_refresh_tokens_expires ON refresh_tokens(expires_at)`);
-      await dbModule.query(`CREATE INDEX idx_login_audit_user_id ON login_audit(user_id)`);
-      await dbModule.query(`CREATE INDEX idx_login_audit_created ON login_audit(created_at)`);
+      await dbModule.query('CREATE INDEX idx_users_username ON users(username)');
+      await dbModule.query('CREATE INDEX idx_users_email ON users(email)');
+      await dbModule.query('CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens(user_id)');
+      await dbModule.query('CREATE INDEX idx_refresh_tokens_token ON refresh_tokens(token)');
+      await dbModule.query('CREATE INDEX idx_refresh_tokens_expires ON refresh_tokens(expires_at)');
+      await dbModule.query('CREATE INDEX idx_login_audit_user_id ON login_audit(user_id)');
+      await dbModule.query('CREATE INDEX idx_login_audit_created ON login_audit(created_at)');
     } catch (error) {
       // 忽略索引创建失败（索引可能已存在）
       console.warn('[警告] 无法创建索引:', error.message);
@@ -185,7 +185,7 @@ async function initUserDatabase() {
 async function createDefaultAdmin() {
   const users = await dbModule.query('SELECT id FROM users WHERE username = ?', ['admin']);
   const adminExists = users.length > 0;
-  
+
   if (!adminExists) {
     const adminId = crypto.randomUUID();
     const passwordHash = await bcrypt.hash(CONFIG.INITIAL_ADMIN_PASSWORD, CONFIG.BCRYPT_ROUNDS);
@@ -203,7 +203,7 @@ async function createDefaultAdmin() {
       1,
       1
     ]);
-    
+
     console.log('[认证系统] 默认管理员账户已创建');
     console.log('[认证系统] 用户名: admin');
     console.log('[认证系统] ⚠️  请立即修改默认密码！');
@@ -397,7 +397,7 @@ function generateAccessToken(user) {
     if (process.env.NODE_ENV === 'development') {
       console.log('Generating access token for user:', user.username);
     }
-    
+
     const token = jwt.sign(
       {
         userId: user.id,
@@ -410,7 +410,7 @@ function generateAccessToken(user) {
         expiresIn: CONFIG.JWT_ACCESS_TOKEN_EXPIRES_IN
       }
     );
-    
+
     if (process.env.NODE_ENV === 'development') {
       console.log('Token generated successfully');
     }
@@ -474,7 +474,7 @@ async function verifyRefreshToken(token) {
 // 刷新访问token
 async function refreshAccessToken(refreshToken) {
   const tokenData = await verifyRefreshToken(refreshToken);
-  
+
   // 获取用户信息
   const users = await dbModule.query('SELECT * FROM users WHERE id = ?', [tokenData.user_id]);
   const user = users[0];
@@ -503,7 +503,7 @@ async function refreshAccessToken(refreshToken) {
 // 登出
 async function logout(refreshToken) {
   const tokenData = await verifyRefreshToken(refreshToken);
-  
+
   // 撤销刷新token
   await dbModule.query(`
     UPDATE refresh_tokens SET

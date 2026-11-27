@@ -173,7 +173,7 @@ try {
   if (npmLsResult.dependencies) {
     const largeDeps = [];
 
-    function checkDeps(deps, indent = 0) {
+    const checkDeps = (deps, _indent = 0) => {
       for (const [name, info] of Object.entries(deps)) {
         if (info.size) {
           const sizeMB = info.size / 1024 / 1024;
@@ -182,10 +182,10 @@ try {
           }
         }
         if (info.dependencies) {
-          checkDeps(info.dependencies, indent + 1);
+          checkDeps(info.dependencies, _indent + 1);
         }
       }
-    }
+    };
 
     checkDeps(npmLsResult.dependencies);
 

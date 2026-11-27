@@ -112,7 +112,7 @@ const sanitizer = {
 
     return true;
   }
-}
+};
 
 function sanitizeMiddleware(options = DEFAULT_OPTIONS) {
   return (req, res, next) => {

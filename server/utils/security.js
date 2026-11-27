@@ -50,7 +50,7 @@ class SecurityUtils {
       /<iframe[^>]*>.*?<\/iframe>/gi,
       /on\w+\s*=\s*["']?[^"']*["']?/gi
     ];
-    
+
     for (const pattern of dangerousPatterns) {
       if (pattern.test(input)) {
         return false;

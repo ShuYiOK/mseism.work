@@ -54,28 +54,28 @@ router.post('/env-file/update', apiRateLimit(), authenticateToken, requireSuperA
   try {
     const updates = req.body;
     const envPath = path.join(__dirname, '../.env');
-    
+
     let content = '';
     if (fs.existsSync(envPath)) {
       content = fs.readFileSync(envPath, 'utf8');
     }
-    
+
     // 更新或添加环境变量
     const lines = content.split('\n');
     const updatedLines = lines.filter(line => {
       if (!line || line.startsWith('#')) return true;
       const key = line.split('=')[0].trim();
-      return !updates.hasOwnProperty(key);
+      return !Object.prototype.hasOwnProperty.call(updates, key);
     });
-    
+
     // 添加新的环境变量
     Object.entries(updates).forEach(([key, value]) => {
       updatedLines.push(`${key}=${value}`);
     });
-    
+
     // 写入文件
     fs.writeFileSync(envPath, updatedLines.join('\n'));
-    
+
     res.json({ success: true, message: '.env 文件更新成功' });
   } catch (error) {
     res.status(500).json({ success: false, error: '更新 .env 文件失败: ' + error.message });
@@ -140,7 +140,7 @@ API_RATE_LIMIT_WINDOW=60000
 API_RATE_LIMIT_MAX=100
 SYNC_RATE_LIMIT_WINDOW=60000
 SYNC_RATE_LIMIT_MAX=10`;
-    
+
     res.json({ success: true, data: exampleContent });
   } catch (error) {
     res.status(500).json({ success: false, error: '获取示例配置失败: ' + error.message });

@@ -18,19 +18,19 @@ class BatchProcessor {
     this.cache = new Map();
     this.cacheTTL = 5000;
   }
-  
+
   async processBatch(requests) {
     if (!Array.isArray(requests) || requests.length === 0) {
       throw new Error('请求列表不能为空');
     }
-    
+
     if (requests.length > CONFIG.MAX_BATCH_SIZE) {
       throw new Error(`批量请求数量不能超过 ${CONFIG.MAX_BATCH_SIZE}`);
     }
-    
+
     const startTime = Date.now();
     const results = [];
-    
+
     if (CONFIG.ENABLE_PARALLEL) {
       // 并行处理
       const promises = requests.map(req => this.processRequest(req));
@@ -41,9 +41,9 @@ class BatchProcessor {
         results.push(await this.processRequest(req));
       }
     }
-    
+
     const duration = Date.now() - startTime;
-    
+
     return {
       results,
       meta: {
@@ -54,7 +54,7 @@ class BatchProcessor {
       }
     };
   }
-  
+
   async processRequest(req) {
     // 在 try 外部解构，确保 catch 块也能访问 id（否则 ReferenceError 会掩盖真正错误）
     const { type, params = {}, id } = req;
@@ -139,40 +139,40 @@ class BatchProcessor {
       };
     }
   }
-  
+
   getCacheKey(type, params) {
     return `${type}:${JSON.stringify(params)}`;
   }
-  
+
   getCachedResult(type, params) {
     const key = this.getCacheKey(type, params);
     const cached = this.cache.get(key);
-    
+
     if (cached && Date.now() - cached.timestamp < this.cacheTTL) {
       return cached.data;
     }
-    
+
     return null;
   }
-  
+
   cacheResult(type, params, data) {
     const key = this.getCacheKey(type, params);
     this.cache.set(key, {
       data,
       timestamp: Date.now()
     });
-    
+
     // 限制缓存大小
     if (this.cache.size > 100) {
       const firstKey = this.cache.keys().next().value;
       this.cache.delete(firstKey);
     }
   }
-  
+
   clearCache() {
     this.cache.clear();
   }
-  
+
   setCacheTTL(ttl) {
     this.cacheTTL = ttl;
   }
@@ -186,17 +186,17 @@ class QueryOptimizer {
     'volt', 'delay', 'delay2', 'coodX', 'coodY', 'coodZ',
     'last_heartbeat', 'created_at', 'updated_at'
   ]);
-  
+
   static sanitizeFields(fields) {
     if (!fields) return null;
-    
+
     const requestedFields = fields.split(',')
       .map(f => f.trim())
       .filter(f => this.ALLOWED_FIELDS.has(f));
-    
+
     return requestedFields.length > 0 ? requestedFields : null;
   }
-  
+
   static validateLimit(limit, maxLimit = 1000) {
     const parsed = parseInt(limit);
     if (isNaN(parsed) || parsed < 1) {
@@ -204,7 +204,7 @@ class QueryOptimizer {
     }
     return Math.min(parsed, maxLimit);
   }
-  
+
   static validateOffset(offset) {
     const parsed = parseInt(offset);
     if (isNaN(parsed) || parsed < 0) {

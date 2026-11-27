@@ -11,26 +11,26 @@ class WebSocketManager {
     this.connectionTimeout = 300000;
     this.cleanupInterval = 60000;
     this.messageQueue = new Map();
-    
+
     // 房间管理
     this.rooms = new Map(); // roomId -> Set of socketIds
     this.socketRooms = new Map(); // socketId -> Set of roomIds
-    
+
     // 消息确认
     this.pendingAcks = new Map(); // messageId -> { resolve, timeout }
     this.messageIdCounter = 0;
     this.ackTimeout = 10000; // 10秒超时
-    
+
     // 消息压缩阈值
     this.compressThreshold = 1024; // 1KB以上压缩
-    
+
     this.startCleanup();
   }
 
   setIO(io) {
     this.io = io;
     console.log('[WS Manager] Socket.io 实例已设置');
-    
+
     // 配置 Socket.io 压缩
     // Socket.io 默认支持 perMessageDeflate，无需额外配置
   }
@@ -53,7 +53,7 @@ class WebSocketManager {
 
     this.connections.set(socket.id, connectionInfo);
     this.socketRooms.set(socket.id, new Set());
-    
+
     // 注册心跳
     socket.on('ping', () => {
       this.updateActivity(socket.id);
@@ -76,7 +76,7 @@ class WebSocketManager {
     socket.on('disconnect', () => {
       this.removeConnection(socket.id);
     });
-    
+
     console.log(`[WS Manager] 新连接: ${socket.id}, 当前连接数: ${this.connections.size}`);
   }
 
@@ -96,13 +96,13 @@ class WebSocketManager {
           }
         });
       }
-      
+
       this.socketRooms.delete(socketId);
     }
-    
+
     this.connections.delete(socketId);
     this.messageQueue.delete(socketId);
-    
+
     console.log(`[WS Manager] 连接断开: ${socketId}, 当前连接数: ${this.connections.size}`);
   }
 
@@ -123,14 +123,14 @@ class WebSocketManager {
       this.rooms.set(roomId, new Set());
     }
     this.rooms.get(roomId).add(socketId);
-    
+
     // 记录 socket 所属房间
     this.socketRooms.get(socketId).add(roomId);
     connection.rooms.add(roomId);
-    
+
     // 使用 Socket.io 原生房间
     connection.socket.join(roomId);
-    
+
     console.log(`[WS Manager] Socket ${socketId} 加入房间 ${roomId}`);
   }
 
@@ -146,14 +146,14 @@ class WebSocketManager {
         this.rooms.delete(roomId);
       }
     }
-    
+
     // 移除 socket 所属房间记录
     this.socketRooms.get(socketId)?.delete(roomId);
     connection.rooms.delete(roomId);
-    
+
     // 使用 Socket.io 原生房间
     connection.socket.leave(roomId);
-    
+
     console.log(`[WS Manager] Socket ${socketId} 离开房间 ${roomId}`);
   }
 
@@ -167,14 +167,14 @@ class WebSocketManager {
           _messageId: this.generateMessageId(),
           _requireAck: true
         } : data;
-        
+
         connection.socket.emit(event, messageData);
         connection.lastActivity = Date.now();
-        
+
         if (requireAck) {
           return this.waitForAck(messageData._messageId);
         }
-        
+
         return Promise.resolve(true);
       } catch (error) {
         console.error('[WS Manager] 发送消息失败:', error);
@@ -193,7 +193,7 @@ class WebSocketManager {
       const socketIds = this.rooms.get(roomId);
       if (socketIds && socketIds.size > 0) {
         console.log(`[WS Manager] 广播事件 ${event} 到房间 ${roomId}, ${socketIds.size} 个客户端`);
-        
+
         socketIds.forEach(socketId => {
           if (socketId !== excludeSocketId) {
             this.sendMessage(socketId, event, data);
@@ -242,7 +242,7 @@ class WebSocketManager {
         this.pendingAcks.delete(messageId);
         reject(new Error('消息确认超时'));
       }, this.ackTimeout);
-      
+
       this.pendingAcks.set(messageId, {
         resolve: (result) => {
           clearTimeout(timeout);
@@ -266,10 +266,10 @@ class WebSocketManager {
     if (!this.messageQueue.has(socketId)) {
       this.messageQueue.set(socketId, []);
     }
-    
+
     const queue = this.messageQueue.get(socketId);
     queue.push({ event, data, timestamp: Date.now() });
-    
+
     // 限制队列大小
     if (queue.length > 100) {
       queue.shift();
@@ -308,7 +308,7 @@ class WebSocketManager {
           this.removeConnection(socketId);
         }
       });
-      
+
       // 清理过期的消息确认
       this.pendingAcks.forEach((pending, messageId) => {
         // 超时已在 waitForAck 中处理
@@ -334,7 +334,7 @@ class WebSocketManager {
   getRoomInfo(roomId) {
     const room = this.rooms.get(roomId);
     return {
-      exists: !!room,
+      exists: Boolean(room),
       memberCount: room ? room.size : 0,
       members: room ? [...room] : []
     };
