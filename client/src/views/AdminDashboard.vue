@@ -68,6 +68,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useDeviceStore } from '../stores/devices'
+import { logApi } from '../api'
 
 const deviceStore = useDeviceStore()
 
@@ -90,13 +91,21 @@ const loadStats = async () => {
   }
 }
 
-const loadActivities = () => {
-  // 模拟活动数据，实际应从API获取
-  activities.value = [
-    { id: 1, icon: '📁', text: '创建了新分组"测试组"', time: '5分钟前' },
-    { id: 2, icon: '🖥️', text: '添加了3台设备到"生产环境"', time: '10分钟前' },
-    { id: 3, icon: '⚙️', text: '更新了系统配置', time: '1小时前' },
-  ]
+// 最近活动：来自服务端操作日志（GET /api/logs/operations，需登录）
+const loadActivities = async () => {
+  try {
+    const res = await logApi.getOperations({ limit: 8 })
+    const logs = res.data?.data?.logs || []
+    activities.value = logs.map((log, index) => ({
+      id: log.id || index,
+      icon: log.success === false ? '⚠️' : '📋',
+      text: [log.method, log.url, log.statusCode].filter(Boolean).join(' ') || log.message || '系统事件',
+      time: log.timestamp ? new Date(log.timestamp).toLocaleString('zh-CN') : ''
+    }))
+  } catch (err) {
+    // 无权限或接口异常时降级为空列表
+    activities.value = []
+  }
 }
 
 const refreshData = async () => {
