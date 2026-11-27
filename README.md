@@ -48,6 +48,15 @@ journalctl -u mseism -f         # 观察同步/导出日志
 前端发布：`cd client && npm run build`，产物落在 `client/dist`，由
 OpenResty 站点（mseism.work）直接托管并反代 `/api`、`/socket.io`。
 
+### 数据库备份
+
+每日 03:30 由 `lsby1984` 的用户 crontab 自动执行
+`scripts/backup-db.js`（逻辑备份 schema + 数据 → `backups/db-*.sql.gz`，
+保留 14 天，凭据从 `server/.env` 读取）。手动执行：直接运行该脚本。
+主机上没有 mysqldump 客户端（MySQL 在容器内），因此用的是 server 自带
+的 mysql2 导出；如需物理备份请以 root 通过 `docker exec` 调用容器内
+mysqldump。
+
 ### Node 运行时
 
 应用使用**用户态 Node 20**（`/opt/mseism/runtime/node20`，官方二进制，
