@@ -631,13 +631,18 @@ const handleGroupSync = (data) => {
   deviceStore.fullSync(data)
 }
 
+// 房间机制：连接建立后加入所有分组房间以接收精准推送
+const handleConnected = () => {
+  deviceStore.groups.forEach(group => {
+    syncManager.joinRoom(socketService.getSocket(), group.id)
+  })
+  console.log('[DeviceList] 已订阅所有分组房间')
+}
+
 onMounted(async () => {
   socketService.connect()
 
-  await fetchDevices()
-  await fetchGroups()
-  await deviceStore.loadDeviceGroupMappings() // 确保在分组加载完成后执行
-
+  // 先注册监听器再发异步请求，避免加载期间卸载导致监听器泄漏
   socketService.on('devices:added', handleDevicesAdded)
   socketService.on('devices:updated', handleDevicesUpdated)
   socketService.on('device:delete', handleDeviceDelete)
@@ -645,14 +650,11 @@ onMounted(async () => {
   socketService.on('sync:error', handleSyncError)
   // 方案B：使用统一的 group:sync 事件
   socketService.on('group:sync', handleGroupSync)
+  socketService.on('connected', handleConnected)
 
-  // 房间机制：加入所有分组房间以接收精准推送
-  socketService.on('connected', () => {
-    deviceStore.groups.forEach(group => {
-      syncManager.joinRoom(socketService.getSocket(), group.id)
-    })
-    console.log('[DeviceList] 已订阅所有分组房间')
-  })
+  await fetchDevices()
+  await fetchGroups()
+  await deviceStore.loadDeviceGroupMappings() // 确保在分组加载完成后执行
 })
 
 onUnmounted(() => {
@@ -663,7 +665,7 @@ onUnmounted(() => {
   socketService.off('sync:error', handleSyncError)
   // 方案B：移除旧的分组事件监听
   socketService.off('group:sync', handleGroupSync)
-  socketService.off('connected', null)
+  socketService.off('connected', handleConnected)
 
   // 清理房间订阅
   syncManager.getSubscribedRooms().forEach(roomId => {

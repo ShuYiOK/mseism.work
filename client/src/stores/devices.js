@@ -364,6 +364,9 @@ export const useDeviceStore = defineStore('devices', () => {
     // 1. 先同步分组数据（如果包含）
     if (group) {
       syncGroup(group, eventType)
+    } else if (eventType === 'group:delete' && groupId) {
+      // 删除事件只携带 groupId，没有 group 对象
+      removeGroup(groupId)
     }
 
     // 2. 同步设备-分组映射
@@ -567,20 +570,7 @@ export const useDeviceStore = defineStore('devices', () => {
     syncGroup,
     fullSync
   }
-}, {
-  persist: {
-    key: 'mseism-device-store',
-    storage: localStorage,
-    paths: [],
-    beforeRestore: (ctx) => {
-      console.log('[Store] 恢复上下文（数据将从服务器实时获取）')
-    },
-    afterRestore: (ctx) => {
-      console.log('[Store] 恢复完成，将从服务器获取最新数据')
-      ctx.store.devices = []
-      ctx.store.groups = []
-      ctx.store.deviceGroupsMap = {}
-      ctx.store.groupDevicesMap = {}
-    }
-  }
 })
+// 注：不持久化设备数据。历史 bug：persist 配置用的是 v3 插件的 paths 选项名，
+// 而安装的 v4 插件只认 pick/omit，导致整个 store（含设备 IP/坐标）每次变更
+// 都全量写入 localStorage。设备列表始终从服务器实时获取。

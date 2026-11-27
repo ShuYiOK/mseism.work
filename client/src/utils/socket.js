@@ -198,11 +198,9 @@ class SocketService {
     }
     this.listeners.get(event).add(callback)
 
-    // 如果是 socket 事件，注册到 socket
-    if (this.socket && ['device:update', 'devices:batch', 'devices:added', 'devices:updated', 'device:delete', 'group:sync', 'group:create', 'group:update', 'group:delete', 'group:device_added', 'group:device_removed', 'sync:heartbeat', 'sync:error'].includes(event)) {
-      this.socket.on(event, callback)
-    }
-
+    // 注意：不要在这里再向 socket 注册 callback。
+    // connect() 已为这些服务端事件注册了桥接 handler（socket → this.emit → 本地监听器），
+    // 在这里重复注册会导致每个回调对同一事件被调用两次。
     return () => this.off(event, callback)
   }
 
@@ -210,10 +208,6 @@ class SocketService {
     const listeners = this.listeners.get(event)
     if (listeners) {
       listeners.delete(callback)
-    }
-
-    if (this.socket) {
-      this.socket.off(event, callback)
     }
   }
 
