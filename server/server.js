@@ -221,6 +221,11 @@ let syncState = {
   syncErrors: 0,
   isSyncing: false
 };
+
+// 设备移除宽限期：连续 N 个同步周期未在上游出现才从数据库真正删除，
+// 防止上游瞬时抖动导致误删
+const REMOVAL_GRACE_SYNC_CYCLES = 3;
+const missingSyncCounts = new Map();
  
 // ============== REST API 路由 ==============
 
@@ -312,7 +317,16 @@ async function syncDevicesFromApi() {
       console.log(`获取到 ${remoteDevices.length} 个设备数据`);
 
       // 转换设备数据格式，适配外部 API
+      // 设备必须有有效唯一 ID（d.device；上游 id 字段全为 "0"），缺失的记录直接丢弃，
+      // 避免用时间戳兜底生成无法与上游对应的"幽灵设备"
+      let discardedNoIdCount = 0;
       const normalizedDevices = remoteDevices.map(d => {
+        const deviceId = d.device || (d.id && d.id !== '0' ? d.id : null);
+        if (!deviceId) {
+          discardedNoIdCount++;
+          return null;
+        }
+
         // 解析 storage 字段，确保是有效数字（0-100 之间）
         let storageVal = 0;
         try {
@@ -344,9 +358,8 @@ async function syncDevicesFromApi() {
         }
 
         return {
-          // 使用 device 字段作为唯一 ID（因为 id 字段全是 "0"）
-          id: d.device || d.id || `device_${d.addr || Date.now()}`,
-          name: `设备-${d.device || d.id}`,
+          id: deviceId,
+          name: `设备-${deviceId}`,
           ip_address: d.addr || d.ip_address || d.ip || '',
           mac_address: d.mac || d.mac_address || '',
           status: isOnline ? 'online' : 'offline',
@@ -374,7 +387,11 @@ async function syncDevicesFromApi() {
             delay2: d.delay2
           }
         };
-      });
+      }).filter(Boolean);
+
+      if (discardedNoIdCount > 0) {
+        console.warn(`[同步] 已丢弃 ${discardedNoIdCount} 条缺少设备ID的无效记录`);
+      }
 
       // 过滤掉无效设备（确保有唯一ID）
       const validDevices = normalizedDevices.filter(device => device.id);
@@ -405,10 +422,28 @@ async function syncDevicesFromApi() {
       }
 
       if (changes.removed.length > 0) {
+        // 本轮上游出现过的设备清零缺失计数
+        validDevices.forEach(d => missingSyncCounts.delete(d.id));
+
+        const toDelete = [];
         changes.removed.forEach(id => {
-          wsManager.broadcastMessage('device:delete', { id });
+          const count = (missingSyncCounts.get(id) || 0) + 1;
+          missingSyncCounts.set(id, count);
+          if (count >= REMOVAL_GRACE_SYNC_CYCLES) {
+            toDelete.push(id);
+          }
         });
-        console.log(`移除设备：${changes.removed.length}`);
+
+        if (toDelete.length > 0) {
+          // 从数据库真正删除
+          // 历史 bug：只广播 device:delete 事件却从不删除，导致"幽灵设备"每 5 秒重复广播一次
+          await deviceService.deleteDevices(toDelete);
+          toDelete.forEach(id => {
+            missingSyncCounts.delete(id);
+            wsManager.broadcastMessage('device:delete', { id });
+          });
+          console.log(`移除设备：${toDelete.length}（连续 ${REMOVAL_GRACE_SYNC_CYCLES} 个周期未在上游出现）`);
+        }
       }
 
       // 如果没有变化，发送心跳

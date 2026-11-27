@@ -761,6 +761,18 @@ async function deleteDevice(id) {
   return result;
 }
 
+// 批量删除设备
+async function deleteDevices(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return { affectedRows: 0 };
+  }
+  const placeholders = ids.map(() => '?').join(',');
+  const result = await query(`DELETE FROM devices WHERE id IN (${placeholders})`, ids);
+  // 清除设备相关缓存
+  cache.clearDeviceCache();
+  return result;
+}
+
 // 获取设备统计
 async function getDeviceStats() {
   // 尝试从缓存获取
@@ -1671,6 +1683,7 @@ module.exports = {
   syncDevices,
   getDeviceChanges,
   deleteDevice,
+  deleteDevices,
   getDeviceStats,
   // 分组操作
   getAllGroups,

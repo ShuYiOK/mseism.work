@@ -51,6 +51,15 @@ async function deleteDevice(id) {
 }
 
 /**
+ * 批量删除设备
+ * @param {Array<string>} ids 设备 ID 列表
+ * @returns {Promise<any>} 删除结果
+ */
+async function deleteDevices(ids) {
+  return await db.deleteDevices(ids);
+}
+
+/**
  * 获取设备统计
  * @returns {Promise<Object>} 设备统计信息
  */
@@ -100,6 +109,7 @@ module.exports = {
   syncDevices,
   getDeviceChanges,
   deleteDevice,
+  deleteDevices,
   getDeviceStats,
   getOnlineDevices,
   getOfflineDevices,
