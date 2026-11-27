@@ -9,7 +9,7 @@
         </label>
         <span class="refresh-label">自动刷新 (30s)</span>
       </div>
-      <button @click="refreshData" class="btn btn-primary" :disabled="isRefreshing">
+      <button @click="refreshData(true)" class="btn btn-primary" :disabled="isRefreshing">
         <span class="icon">{{ isRefreshing ? '⏳' : '🔄' }}</span>
         {{ isRefreshing ? '刷新中...' : '立即刷新' }}
       </button>
@@ -30,16 +30,16 @@
         </div>
         <div class="card-body">
           <div class="metric-row">
-            <span class="metric-label">CPU 使用率</span>
+            <span class="metric-label">API 成功率</span>
             <div class="metric-value">
               <div class="progress-bar">
                 <div
                   class="progress-fill"
-                  :style="{ width: serverStatus.cpuUsage + '%' }"
-                  :class="getUsageClass(serverStatus.cpuUsage)"
+                  :style="{ width: serverStatus.apiSuccessRate + '%' }"
+                  :class="getUsageClass(100 - serverStatus.apiSuccessRate)"
                 ></div>
               </div>
-              <span class="percentage">{{ serverStatus.cpuUsage }}%</span>
+              <span class="percentage">{{ serverStatus.apiSuccessRate }}%</span>
             </div>
           </div>
           <div class="metric-row">
@@ -56,17 +56,8 @@
             </div>
           </div>
           <div class="metric-row">
-            <span class="metric-label">磁盘使用率</span>
-            <div class="metric-value">
-              <div class="progress-bar">
-                <div
-                  class="progress-fill"
-                  :style="{ width: serverStatus.diskUsage + '%' }"
-                  :class="getUsageClass(serverStatus.diskUsage)"
-                ></div>
-              </div>
-              <span class="percentage">{{ serverStatus.diskUsage }}%</span>
-            </div>
+            <span class="metric-label">平均 API 响应</span>
+            <span class="metric-value text">{{ serverStatus.apiResponseTime }}ms</span>
           </div>
           <div class="metric-row">
             <span class="metric-label">运行时间</span>
@@ -75,33 +66,41 @@
         </div>
       </div>
 
-      <!-- 数据库状态卡片 -->
+      <!-- 数据同步状态卡片（真实累计统计） -->
       <div class="card monitoring-card">
         <div class="card-header status-header">
           <div class="header-left">
-            <span class="card-icon">🗄️</span>
-            <h3>数据库状态</h3>
+            <span class="card-icon">🔄</span>
+            <h3>数据同步状态</h3>
           </div>
-          <span class="status-badge" :class="databaseStatus.status">
-            {{ databaseStatus.status === 'online' ? '在线' : '离线' }}
+          <span class="status-badge" :class="syncStatus.status">
+            {{ syncStatus.status === 'normal' ? '正常' : '异常' }}
           </span>
         </div>
         <div class="card-body">
           <div class="metric-row">
-            <span class="metric-label">连接数</span>
-            <span class="metric-value text">{{ databaseStatus.connections }}</span>
+            <span class="metric-label">累计同步次数</span>
+            <span class="metric-value text">{{ syncStatus.totalSyncs }}</span>
           </div>
           <div class="metric-row">
-            <span class="metric-label">查询次数</span>
-            <span class="metric-value text">{{ databaseStatus.queries }}</span>
+            <span class="metric-label">同步成功率</span>
+            <div class="metric-value">
+              <div class="progress-bar">
+                <div
+                  class="progress-fill success"
+                  :style="{ width: syncStatus.syncSuccessRate + '%' }"
+                ></div>
+              </div>
+              <span class="percentage">{{ syncStatus.syncSuccessRate }}%</span>
+            </div>
           </div>
           <div class="metric-row">
-            <span class="metric-label">响应时间</span>
-            <span class="metric-value text">{{ databaseStatus.responseTime }}ms</span>
+            <span class="metric-label">平均同步耗时</span>
+            <span class="metric-value text">{{ syncStatus.averageSyncTime }}ms</span>
           </div>
           <div class="metric-row">
-            <span class="metric-label">数据库类型</span>
-            <span class="metric-value text">{{ databaseStatus.type }}</span>
+            <span class="metric-label">累计同步设备数</span>
+            <span class="metric-value text">{{ syncStatus.totalDevices }}</span>
           </div>
         </div>
       </div>
@@ -209,6 +208,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useDeviceStore } from '../stores/devices'
+import { performanceApi } from '../api'
 import socketService from '../utils/socket'
 import AnomalyMonitor from '../components/AnomalyMonitor.vue'
 
@@ -221,22 +221,22 @@ let refreshInterval = null
 // 刷新状态
 const isRefreshing = ref(false)
 
-// 服务器状态
+// 服务器状态（真实数据：进程内存 + API 指标；CPU/磁盘无采集源，不再展示假数）
 const serverStatus = ref({
-  status: 'online',
-  cpuUsage: 25,
-  memoryUsage: 45,
-  diskUsage: 60,
-  uptime: '2天 14小时'
+  status: 'offline',
+  apiSuccessRate: 0,
+  memoryUsage: 0,
+  apiResponseTime: 0,
+  uptime: '-'
 })
 
-// 数据库状态
-const databaseStatus = ref({
-  status: 'online',
-  connections: 12,
-  queries: '1,245',
-  responseTime: 15,
-  type: 'MySQL'
+// 数据同步状态（/api/performance/stats 的真实累计统计）
+const syncStatus = ref({
+  status: 'normal',
+  totalSyncs: 0,
+  syncSuccessRate: 0,
+  averageSyncTime: 0,
+  totalDevices: 0
 })
 
 // 设备状态
@@ -251,10 +251,10 @@ const deviceStatus = ref({
 // 系统状态
 const systemStatus = ref({
   status: 'normal',
-  startTime: '2024-01-15 10:30:00',
-  runTime: '2天 14小时',
-  apiResponseTime: 8,
-  wsConnections: 5
+  startTime: '-',
+  runTime: '-',
+  apiResponseTime: 0,
+  wsConnections: 0
 })
 
 // 最近活动
@@ -306,67 +306,84 @@ const loadDeviceData = async () => {
   }
 }
 
-// 刷新数据
-const refreshData = async () => {
+// 毫秒时长 → "X天 X小时"
+const formatUptime = (ms) => {
+  if (!ms || ms <= 0) return '-'
+  const minutes = Math.floor(ms / 60000)
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+  const mins = minutes % 60
+  if (days > 0) return `${days}天 ${hours}小时`
+  if (hours > 0) return `${hours}小时 ${mins}分钟`
+  return `${mins}分钟`
+}
+
+// 刷新数据（真实接口：GET /api/performance/stats，需登录）
+const refreshData = async (showToast = false) => {
   isRefreshing.value = true
 
   try {
-    // 模拟 API 调用
-    await new Promise(resolve => setTimeout(resolve, 800))
+    const perfRes = await performanceApi.getStats()
+    const stats = perfRes.data?.data || {}
+    const uptimeMs = stats.uptime || 0
 
-    // 更新服务器状态
+    // 服务器状态：内存为进程真实值；CPU/磁盘无采集源，展示真实 API 指标
     serverStatus.value = {
       status: 'online',
-      cpuUsage: Math.floor(Math.random() * 60) + 10,
-      memoryUsage: Math.floor(Math.random() * 50) + 20,
-      diskUsage: Math.floor(Math.random() * 40) + 40,
-      uptime: '2天 14小时'
+      apiSuccessRate: Math.round(stats.api?.successRate || 0),
+      memoryUsage: Math.round(stats.system?.memory?.percentage || 0),
+      apiResponseTime: Math.round(stats.api?.averageResponseTime || 0),
+      uptime: formatUptime(uptimeMs)
     }
 
-    // 更新数据库状态
-    databaseStatus.value = {
-      status: 'online',
-      connections: Math.floor(Math.random() * 30) + 5,
-      queries: (Math.floor(Math.random() * 2000) + 500).toLocaleString(),
-      responseTime: Math.floor(Math.random() * 30) + 5,
-      type: 'MySQL'
+    // 数据同步状态
+    const syncSuccessRate = Math.round(stats.sync?.successRate || 0)
+    syncStatus.value = {
+      status: syncSuccessRate >= 90 ? 'normal' : 'warning',
+      totalSyncs: stats.sync?.totalSyncs || 0,
+      syncSuccessRate,
+      averageSyncTime: Math.round(stats.sync?.averageSyncTime || 0),
+      totalDevices: stats.sync?.totalDevices || 0
     }
 
-    // 更新系统状态
+    // 系统状态
     systemStatus.value = {
       status: 'normal',
-      startTime: '2024-01-15 10:30:00',
-      runTime: '2天 14小时',
-      apiResponseTime: Math.floor(Math.random() * 20) + 2,
-      wsConnections: Math.floor(Math.random() * 10) + 1
+      startTime: uptimeMs > 0 ? new Date(Date.now() - uptimeMs).toLocaleString('zh-CN') : '-',
+      runTime: formatUptime(uptimeMs),
+      apiResponseTime: Math.round(stats.api?.averageResponseTime || 0),
+      wsConnections: stats.websocket?.currentConnections || 0
     }
 
     // 加载设备数据
     await loadDeviceData()
 
-    // 添加活动记录
-    recentActivities.value.unshift({
-      time: new Date().toLocaleString('zh-CN'),
-      message: '数据刷新成功',
-      type: 'success'
-    })
+    // 仅手动刷新时记录活动并提示，避免自动刷新每 30 秒刷屏
+    if (showToast === true) {
+      recentActivities.value.unshift({
+        time: new Date().toLocaleString('zh-CN'),
+        message: '数据刷新成功',
+        type: 'success'
+      })
 
-    // 限制记录数量
-    if (recentActivities.value.length > 20) {
-      recentActivities.value = recentActivities.value.slice(0, 20)
-    }
+      // 限制记录数量
+      if (recentActivities.value.length > 20) {
+        recentActivities.value = recentActivities.value.slice(0, 20)
+      }
 
-    if (window.toast) {
-      window.toast.success('数据刷新成功')
+      if (window.toast) {
+        window.toast.success('数据刷新成功')
+      }
     }
   } catch (error) {
+    serverStatus.value.status = 'offline'
     recentActivities.value.unshift({
       time: new Date().toLocaleString('zh-CN'),
-      message: '数据刷新失败: ' + error.message,
+      message: '数据刷新失败: ' + (error?.message || '未知错误'),
       type: 'error'
     })
 
-    if (window.toast) {
+    if (showToast === true && window.toast) {
       window.toast.error('数据刷新失败')
     }
   } finally {
@@ -377,6 +394,10 @@ const refreshData = async () => {
 // 切换自动刷新
 const toggleAutoRefresh = () => {
   if (autoRefresh.value) {
+    // 先清旧定时器，避免与 onMounted 已启动的重复
+    if (refreshInterval) {
+      clearInterval(refreshInterval)
+    }
     refreshInterval = setInterval(refreshData, 30000)
   } else {
     if (refreshInterval) {
@@ -388,7 +409,8 @@ const toggleAutoRefresh = () => {
 
 // WebSocket 事件处理
 const handleDeviceUpdate = (device) => {
-  deviceStore.updateDevice(device)
+  // store 导出的是 updateDevices（复数）；原代码调用不存在的 updateDevice，每条推送都抛 TypeError
+  deviceStore.updateDevices([device])
   loadDeviceData()
 
   recentActivities.value.unshift({
@@ -399,18 +421,16 @@ const handleDeviceUpdate = (device) => {
 }
 
 onMounted(async () => {
-  // 加载初始数据
-  await loadDeviceData()
-  await refreshData()
-
-  // 启动自动刷新
+  // 先注册监听器与定时器再发异步请求，避免加载期间卸载导致定时器/监听器泄漏
+  socketService.connect()
+  socketService.on('device:update', handleDeviceUpdate)
   if (autoRefresh.value) {
     refreshInterval = setInterval(refreshData, 30000)
   }
 
-  // 监听 WebSocket 事件
-  socketService.connect()
-  socketService.on('device:update', handleDeviceUpdate)
+  // 加载初始数据
+  await loadDeviceData()
+  await refreshData()
 })
 
 onUnmounted(() => {
