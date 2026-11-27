@@ -10,6 +10,7 @@ const { Server } = require('socket.io');
 const cors = require('cors');
 const axios = require('axios');
 const path = require('path');
+const querystring = require('querystring');
 
 const config = require('./config');
 const db = require('./database');
@@ -88,6 +89,11 @@ const app = express();
 // 信任反向代理（1Panel OpenResty 单层），使 req.ip 为真实客户端 IP，限流按 IP 分桶
 //（历史 bug：未设置 trust proxy，反代后所有请求的 req.ip 都是 127.0.0.1，全站共用一个限流桶）
 app.set('trust proxy', 1);
+// 查询参数净化必须挂在查询解析器层面：Express 5 的 req.query 是每次访问
+// 都重新解析的 getter，中间件里对 req.query 的修改会被下一次访问丢弃
+app.set('query parser fn', (qsStr) =>
+  sanitizer.sanitize(querystring.parse(qsStr), sanitizer.OPTIONS_STRIP_ALL)
+);
 const server = http.createServer(app);
 
 // Socket.io 配置 - 支持跨域和高性能
@@ -424,7 +430,9 @@ async function syncDevicesFromApi() {
         console.log(`更新设备：${changes.updated.length}`);
       }
 
-      if (changes.removed.length > 0) {
+      if (changes.removed.length > 0 && validDevices.length > 0) {
+        // 空上游保护：本轮上游一条有效设备都没有时（接口异常/空数据），
+        // 不采信 removed 结果，否则会把整表设备误删
         // 本轮上游出现过的设备清零缺失计数
         validDevices.forEach(d => missingSyncCounts.delete(d.id));
 
