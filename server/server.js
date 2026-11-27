@@ -553,7 +553,10 @@ function startScheduledTasks() {
 
   // 定时同步设备数据
   syncTimer = setInterval(() => {
-    syncDevicesFromApi();
+    // 队列超时等拒绝若不接住会成为 unhandled rejection 直接打崩进程
+    syncDevicesFromApi().catch(err => {
+      console.error('[定时同步] 执行失败:', err.message);
+    });
   }, CONFIG.SYNC_INTERVAL);
 
   // 每天定时检测自定义分组变化并生成记录下载
@@ -562,8 +565,11 @@ function startScheduledTasks() {
     const cronExpr = config.downloads.cronExpression;
     if (cron.validate(cronExpr)) {
       dailyCheckTask = cron.schedule(cronExpr, () => {
+        // 导出任务含瓦片抓取，耗时可能超过队列 30s 超时，必须接住拒绝
         requestQueue.add(async () => {
           await changeRecordService.runDailyChangeCheck(new Date());
+        }).catch(err => {
+          console.error('[定时任务] 每日变化记录检查失败:', err.message);
         });
       });
       console.log(`[定时任务] 每日变化记录检查已启用: ${cronExpr}`);
@@ -583,8 +589,8 @@ function startScheduledTasks() {
 
   // 每分钟检查设备在线状态（超过阈值无更新则标记为离线）
   statusCheckTimer = setInterval(async () => {
-    // 使用请求队列处理状态检查
-    await requestQueue.add(async () => {
+    // 使用请求队列处理状态检查（不 await，超时拒绝由下方 catch 接住）
+    requestQueue.add(async () => {
       const now = Math.floor(Date.now() / 1000);
       try {
         const devices = await deviceService.getAllDevices();
@@ -604,6 +610,8 @@ function startScheduledTasks() {
       } catch (error) {
         console.error('检查设备在线状态失败:', error.message);
       }
+    }).catch(err => {
+      console.error('[状态检查] 队列任务失败:', err.message);
     });
   }, 60000);
 }
@@ -700,6 +708,19 @@ app.use(notFoundHandler);
 
 // 全局错误处理
 app.use(errorHandler);
+
+// ============== 进程级兜底 ==============
+// 未接住的 Promise 拒绝（如 requestQueue 超时）只记录不退出
+//（历史 bug：Node 默认行为是崩溃退出，网络差时每日导出任务会打崩线上进程）
+process.on('unhandledRejection', (reason) => {
+  console.error('[进程] 未处理的 Promise 拒绝:', reason && reason.message ? reason.message : reason);
+});
+
+// 未捕获异常记录后退出，交由 systemd 重启
+process.on('uncaughtException', (err) => {
+  console.error('[进程] 未捕获异常，进程退出:', err.message, err.stack);
+  process.exit(1);
+});
 
 // ============== 优雅关闭 ==============
 
