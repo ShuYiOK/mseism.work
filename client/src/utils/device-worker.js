@@ -277,7 +277,7 @@ const detectAnomalies = (devices, thresholds = {}) => {
 
 // 监听消息
 self.onmessage = function(e) {
-  const { type, payload } = e.data
+  const { type, payload, requestId } = e.data
   
   try {
     let result
@@ -319,17 +319,21 @@ self.onmessage = function(e) {
         throw new Error(`Unknown operation type: ${type}`)
     }
     
-    self.postMessage({ 
-      type, 
-      result, 
+    // 必须回传 requestId：主线程按 requestId 匹配待处理请求，
+    // 缺失会导致每次调用都挂到超时（历史 bug：首页骨架卡 30 秒）
+    self.postMessage({
+      type,
+      result,
       success: true,
+      requestId,
       timestamp: Date.now()
     })
   } catch (error) {
-    self.postMessage({ 
-      type, 
-      error: error.message, 
+    self.postMessage({
+      type,
+      error: error.message,
       success: false,
+      requestId,
       timestamp: Date.now()
     })
   }

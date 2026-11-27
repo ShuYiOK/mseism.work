@@ -77,13 +77,13 @@ class DeviceWorkerManager {
         JSON.stringify(payload)
         this.worker.postMessage({ type, payload, requestId: reqId })
         
-        // 设置超时
+        // 设置超时（正常毫秒级返回；超时直接降级主线程，避免页面长时间卡等）
         setTimeout(() => {
           if (this.pendingRequests.has(reqId)) {
             this.pendingRequests.delete(reqId)
-            reject(new Error('Worker 请求超时'))
+            this.executeOnMainThread(type, payload).then(resolve).catch(reject)
           }
-        }, 30000) // 30 秒超时
+        }, 10000)
       } catch (error) {
         this.pendingRequests.delete(reqId)
         // 降级到主线程执行
@@ -96,11 +96,30 @@ class DeviceWorkerManager {
   async executeOnMainThread(type, payload) {
     // 模拟 Worker 的函数（从 worker 复制）
     const mainThreadFunctions = {
+      // 与 device-worker.js 的 calculateStats 保持一致（含 averages，逐指标独立计数）
       calculateStats: (devices) => {
         const total = devices.length
         const online = devices.filter(d => d.online).length
         const offline = total - online
-        return { total, online, offline }
+        let totalTemp = 0, totalStorage = 0, totalCpu = 0, totalMemory = 0
+        let nTemp = 0, nStorage = 0, nCpu = 0, nMemory = 0
+        devices.forEach(d => {
+          if (d.temperature !== undefined) { totalTemp += d.temperature; nTemp++ }
+          if (d.storage_usage !== undefined) { totalStorage += d.storage_usage; nStorage++ }
+          if (d.cpu_usage !== undefined) { totalCpu += d.cpu_usage; nCpu++ }
+          if (d.memory_usage !== undefined) { totalMemory += d.memory_usage; nMemory++ }
+        })
+        return {
+          total,
+          online,
+          offline,
+          averages: {
+            temperature: nTemp > 0 ? totalTemp / nTemp : 0,
+            storage: nStorage > 0 ? totalStorage / nStorage : 0,
+            cpu: nCpu > 0 ? totalCpu / nCpu : 0,
+            memory: nMemory > 0 ? totalMemory / nMemory : 0
+          }
+        }
       },
       filterDevices: (devices, filters) => {
         let result = [...devices]
