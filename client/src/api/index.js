@@ -34,7 +34,6 @@ const DEFAULT_CONFIG = {
   retries: 3,
   retryDelay: 1000,
   retryCondition: (error) => {
-    if (error.config?._retry) return false
     if (!error.response) return true
     if (error.response.status >= 500) return true
     if (error.response.status === 429) return true
@@ -76,7 +75,15 @@ function getFriendlyErrorMessage(error) {
     [ErrorType.NOT_FOUND]: { title: '未找到', message: '请求的资源不存在' },
     [ErrorType.RATE_LIMIT]: { title: '请求受限', message: '请求过于频繁，请稍后再试' },
     [ErrorType.SERVER]: { title: '服务器错误', message: '服务器处理失败，请稍后重试' },
-    [ErrorType.UNKNOWN]: { title: '请求失败', message: error.response?.data?.error || error.message || '未知错误' }
+    [ErrorType.UNKNOWN]: {
+      title: '请求失败',
+      // 服务端的 error 可能是 { code, message } 对象，取其 message，避免页面显示 [object Object]
+      message: (() => {
+        const raw = error.response?.data?.error
+        if (raw && typeof raw === 'object') return raw.message || '未知错误'
+        return raw || error.response?.data?.message || error.message || '未知错误'
+      })()
+    }
   }
   return messages[type] || messages[ErrorType.UNKNOWN]
 }
@@ -152,7 +159,39 @@ class ApiClient {
 
         // 401 未授权错误处理
         if (error.response?.status === 401) {
-          // 清除过期的认证信息
+          const reqUrl = config.url || ''
+          // 登录/刷新接口自身的 401（如密码错误）原样返回，不清空已有会话
+          if (reqUrl.includes('/auth/login') || reqUrl.includes('/auth/refresh')) {
+            return Promise.reject(error)
+          }
+
+          // 尝试用刷新令牌换新访问令牌并重放原请求（仅一次）
+          if (!config._authRetried) {
+            config._authRetried = true
+            const storedRefresh = localStorage.getItem('refreshToken')
+            if (storedRefresh) {
+              try {
+                // 用原生 axios 直连，绕过本实例拦截器，避免递归
+                const refreshResp = await axios.post(
+                  `${this.config.baseURL}/auth/refresh`,
+                  { refresh_token: storedRefresh }
+                )
+                if (refreshResp.data?.success && refreshResp.data.data?.accessToken) {
+                  const newToken = refreshResp.data.data.accessToken
+                  localStorage.setItem('accessToken', newToken)
+                  if (refreshResp.data.data.user) {
+                    localStorage.setItem('user', JSON.stringify(refreshResp.data.data.user))
+                  }
+                  config.headers.Authorization = `Bearer ${newToken}`
+                  return this.instance(config)
+                }
+              } catch (refreshErr) {
+                // 刷新失败，走清空会话流程
+              }
+            }
+          }
+
+          // 刷新不可用或失败：清除过期的认证信息
           localStorage.removeItem('accessToken')
           localStorage.removeItem('refreshToken')
           localStorage.removeItem('user')
@@ -164,10 +203,7 @@ class ApiClient {
           return Promise.reject(error)
         }
 
-        // 标记为已重试，防止无限重试
-        config._retry = true
-
-        // 检查是否需要重试
+        // 检查是否需要重试（次数上限由 metadata.retryCount 控制）
         const shouldRetry = config.metadata.retryCount < this.config.retries &&
                            this.config.retryCondition(error)
 

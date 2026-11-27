@@ -90,6 +90,10 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.setItem('accessToken', accessToken.value)
     localStorage.setItem('refreshToken', refreshToken.value)
     localStorage.setItem('user', JSON.stringify(authData.user))
+
+    // 登录/刷新成功后启动自动刷新定时器
+    //（历史 bug：只在应用挂载且已登录时启动，应用内登录后从不启动，15 分钟后必掉线）
+    startAutoRefresh()
   }
 
   // 注册

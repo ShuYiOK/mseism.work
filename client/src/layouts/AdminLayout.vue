@@ -156,11 +156,13 @@ const handleResize = debounceResize(() => {
   }
 })
 
-const handleLogout = () => {
+const handleLogout = async () => {
   if (confirm('确定要退出登录吗？')) {
     sessionStorage.removeItem('adminAuthenticated')
     sessionStorage.removeItem('adminAuthTime')
-    authStore.clearAuth()
+    // 调用服务端登出以撤销刷新令牌
+    //（历史 bug：只调 clearAuth 清本地，服务端 7 天有效的刷新令牌仍然可用）
+    await authStore.logout()
     router.push('/login')
   }
 }
