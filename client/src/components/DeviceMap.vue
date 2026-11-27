@@ -41,7 +41,8 @@ const applyLabelVisibility = () => {
 
 const PI = Math.PI
 const a = 6378245.0
-const ee = 0.00669342162296594323
+// 双精度浮点可表示的最大精度（原字面量末尾超出部分本就被丢弃，运行时值不变）
+const ee = 0.006693421622965943
 
 const outOfChina = (lat, lng) => {
   return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271

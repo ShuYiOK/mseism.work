@@ -4,12 +4,12 @@
     <div class="control-bar">
       <div class="auto-refresh">
         <label class="switch">
-          <input type="checkbox" v-model="autoRefresh" @change="toggleAutoRefresh" />
+          <input v-model="autoRefresh" type="checkbox" @change="toggleAutoRefresh" />
           <span class="slider"></span>
         </label>
         <span class="refresh-label">自动刷新 (30s)</span>
       </div>
-      <button @click="refreshData(true)" class="btn btn-primary" :disabled="isRefreshing">
+      <button class="btn btn-primary" :disabled="isRefreshing" @click="refreshData(true)">
         <span class="icon">{{ isRefreshing ? '⏳' : '🔄' }}</span>
         {{ isRefreshing ? '刷新中...' : '立即刷新' }}
       </button>

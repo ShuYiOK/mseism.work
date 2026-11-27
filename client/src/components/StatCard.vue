@@ -1,12 +1,12 @@
 <template>
-  <div 
-    class="stat-card" 
-    @click="onClick" 
+  <div
+    class="stat-card"
     :class="{ active: isActive }"
     role="button"
     tabindex="0"
     :aria-pressed="isActive"
     :aria-label="ariaLabel"
+    @click="onClick"
   >
     <h3 :style="{ color: color }">{{ value }}</h3>
     <p>{{ label }}</p>
@@ -89,7 +89,7 @@ const onClick = () => {
     padding: 12px 25px;
     min-width: 90px;
   }
-  
+
   .stat-card h3 {
     font-size: 1.3em;
   }
@@ -101,11 +101,11 @@ const onClick = () => {
     min-width: 70px;
     border-radius: 20px;
   }
-  
+
   .stat-card h3 {
     font-size: 1.1em;
   }
-  
+
   .stat-card p {
     font-size: 0.8em;
   }

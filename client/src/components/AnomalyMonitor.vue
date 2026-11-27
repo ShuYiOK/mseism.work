@@ -9,23 +9,23 @@
         <span class="anomaly-count" :class="{ 'has-anomalies': anomalousDevices.length > 0 }">
           {{ anomalousDevices.length }} 台异常
         </span>
-        <button @click="refreshAnomalies" class="btn-icon" title="刷新" :disabled="isLoading">
+        <button class="btn-icon" title="刷新" :disabled="isLoading" @click="refreshAnomalies">
           <span :class="{ spinning: isLoading }">🔄</span>
         </button>
       </div>
     </div>
-    
+
     <div class="card-body">
       <div v-if="isLoading && anomalousDevices.length === 0" class="loading-state">
         <span>⏳ 加载中...</span>
       </div>
-      
+
       <div v-else-if="anomalousDevices.length === 0" class="empty-state">
         <span class="empty-icon">✅</span>
         <p>暂无异常设备</p>
         <p class="empty-hint">24小时内上下线超过3次的设备将显示在这里</p>
       </div>
-      
+
       <div v-else class="anomaly-list">
         <div
           v-for="device in anomalousDevices"
@@ -46,7 +46,7 @@
               <span class="expand-icon">{{ expandedDevices[device.deviceId] ? '🔼' : '🔽' }}</span>
             </div>
           </div>
-          
+
           <div v-if="expandedDevices[device.deviceId]" class="anomaly-details">
             <div class="detail-section">
               <h4>📊 基本信息</h4>
@@ -71,7 +71,7 @@
                 </div>
               </div>
             </div>
-            
+
             <div v-if="deviceDetails[device.deviceId]" class="detail-section">
               <h4>📋 状态变化记录 (最近24小时)</h4>
               <div class="timeline">
@@ -98,7 +98,7 @@
                 </div>
               </div>
             </div>
-            
+
             <div v-if="deviceDetails[device.deviceId]?.coordinateHistory?.length > 0" class="detail-section">
               <h4>📍 坐标变化记录</h4>
               <div class="coordinate-list">
@@ -120,7 +120,7 @@
                 </div>
               </div>
             </div>
-            
+
             <div v-else class="no-data">
               暂无坐标变化记录
             </div>
@@ -165,7 +165,7 @@ const loadAnomalousDevices = async () => {
 // 切换展开状态
 const toggleExpand = async (deviceId) => {
   expandedDevices[deviceId] = !expandedDevices[deviceId]
-  
+
   if (expandedDevices[deviceId] && !deviceDetails[deviceId]) {
     await loadDeviceDetails(deviceId)
   }
@@ -186,7 +186,7 @@ const loadDeviceDetails = async (deviceId) => {
 // 刷新异常设备列表
 const refreshAnomalies = async () => {
   await loadAnomalousDevices()
-  
+
   const ids = Object.keys(expandedDevices).filter(id => expandedDevices[id])
   await Promise.all(ids.map(id => loadDeviceDetails(id)))
 }

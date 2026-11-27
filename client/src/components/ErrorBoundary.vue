@@ -9,9 +9,9 @@
         <pre>{{ error.stack }}</pre>
       </div>
       <div class="error-actions">
-        <button @click="retry" class="retry-btn">重试</button>
-        <button @click="goHome" class="home-btn">返回首页</button>
-        <button v-if="!showDetails" @click="showDetails = true" class="details-btn">
+        <button class="retry-btn" @click="retry">重试</button>
+        <button class="home-btn" @click="goHome">返回首页</button>
+        <button v-if="!showDetails" class="details-btn" @click="showDetails = true">
           查看详情
         </button>
       </div>
@@ -44,15 +44,15 @@ const showDetails = ref(false)
 // 捕获子组件错误
 onErrorCaptured((err, instance, info) => {
   console.error('[错误边界] 捕获到错误:', err)
-  
+
   error.value = err
   errorInfo.value = info
-  
+
   // 记录错误日志
   if (window.performanceMonitor) {
     window.performanceMonitor.addAlert('error', err.message, 'error')
   }
-  
+
   // 显示错误通知
   if (window.toast) {
     window.toast.error('应用程序出现错误', {
@@ -60,15 +60,15 @@ onErrorCaptured((err, instance, info) => {
       duration: 0 // 不自动关闭
     })
   }
-  
+
   // 调用自定义错误处理
   if (props.onError) {
     props.onError(err, instance, info)
   }
-  
+
   // 触发错误事件
   emit('error', err, instance, info)
-  
+
   // 阻止错误继续向上传播
   return false
 })
@@ -78,7 +78,7 @@ onMounted(() => {
   // 捕获未处理的Promise拒绝
   window.addEventListener('unhandledrejection', (event) => {
     console.error('[错误边界] 未处理的Promise拒绝:', event.reason)
-    
+
     if (window.toast) {
       window.toast.warning('应用程序出现异常，请刷新页面', {
         title: '警告',
@@ -86,11 +86,11 @@ onMounted(() => {
       })
     }
   })
-  
+
   // 捕获全局错误
   window.addEventListener('error', (event) => {
     console.error('[错误边界] 全局错误:', event.error)
-    
+
     if (window.toast && event.error) {
       window.toast.error(event.error.message || '发生未知错误', {
         title: '错误'
@@ -225,23 +225,23 @@ const goHome = () => {
     margin: 10px;
     padding: 20px;
   }
-  
+
   .error-icon {
     font-size: 3em;
   }
-  
+
   .error-title {
     font-size: 1.5em;
   }
-  
+
   .error-message {
     font-size: 1em;
   }
-  
+
   .error-actions {
     flex-direction: column;
   }
-  
+
   .retry-btn,
   .home-btn,
   .details-btn {

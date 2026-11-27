@@ -39,7 +39,7 @@
         <router-link to="/admin/groups" class="action-btn">
           <span>➕</span> 创建分组
         </router-link>
-        <button @click="refreshData" class="action-btn">
+        <button class="action-btn" @click="refreshData">
           <span>🔄</span> 刷新数据
         </button>
         <router-link to="/admin/performance" class="action-btn">

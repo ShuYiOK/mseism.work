@@ -1,51 +1,53 @@
 <template>
   <div class="skeleton-container" :style="{ ...containerStyle, '--animation-duration': animationDuration }">
     <!-- 卡片骨架屏 -->
-    <div v-if="type === 'card'" class="skeleton-card" v-for="n in count" :key="n">
-      <div class="skeleton-card-header">
-        <div class="skeleton-text skeleton-title"></div>
-        <div class="skeleton-badge"></div>
+    <template v-if="type === 'card'">
+      <div v-for="n in count" :key="n" class="skeleton-card">
+        <div class="skeleton-card-header">
+          <div class="skeleton-text skeleton-title"></div>
+          <div class="skeleton-badge"></div>
+        </div>
+        <div class="skeleton-card-body">
+          <div class="skeleton-row">
+            <div class="skeleton-label"></div>
+            <div class="skeleton-text skeleton-value"></div>
+          </div>
+          <div class="skeleton-row">
+            <div class="skeleton-label"></div>
+            <div class="skeleton-text skeleton-value-full"></div>
+          </div>
+          <div class="skeleton-row">
+            <div class="skeleton-label"></div>
+            <div class="skeleton-text skeleton-value"></div>
+          </div>
+          <div class="skeleton-row">
+            <div class="skeleton-label"></div>
+            <div class="skeleton-text skeleton-value"></div>
+          </div>
+        </div>
       </div>
-      <div class="skeleton-card-body">
-        <div class="skeleton-row">
-          <div class="skeleton-label"></div>
-          <div class="skeleton-text skeleton-value"></div>
-        </div>
-        <div class="skeleton-row">
-          <div class="skeleton-label"></div>
-          <div class="skeleton-text skeleton-value-full"></div>
-        </div>
-        <div class="skeleton-row">
-          <div class="skeleton-label"></div>
-          <div class="skeleton-text skeleton-value"></div>
-        </div>
-        <div class="skeleton-row">
-          <div class="skeleton-label"></div>
-          <div class="skeleton-text skeleton-value"></div>
-        </div>
-      </div>
-    </div>
+    </template>
 
     <!-- 表格骨架屏 -->
     <div v-else-if="type === 'table'" class="skeleton-table">
       <div class="skeleton-table-header">
-        <div class="skeleton-th" v-for="n in columns" :key="n"></div>
+        <div v-for="n in columns" :key="n" class="skeleton-th"></div>
       </div>
       <div class="skeleton-table-body">
-        <div class="skeleton-tr" v-for="n in count" :key="n">
-          <div class="skeleton-td" v-for="m in columns" :key="m"></div>
+        <div v-for="n in count" :key="n" class="skeleton-tr">
+          <div v-for="m in columns" :key="m" class="skeleton-td"></div>
         </div>
       </div>
     </div>
 
     <!-- 文本骨架屏 -->
     <div v-else-if="type === 'text'" class="skeleton-text-block">
-      <div class="skeleton-text-line" v-for="n in count" :key="n" :style="{ width: getTextLineWidth(n) }"></div>
+      <div v-for="n in count" :key="n" class="skeleton-text-line" :style="{ width: getTextLineWidth(n) }"></div>
     </div>
 
     <!-- 圆形骨架屏 -->
     <div v-else-if="type === 'circle'" class="skeleton-circle-block">
-      <div class="skeleton-circle" v-for="n in count" :key="n" :style="{ width: size, height: size }"></div>
+      <div v-for="n in count" :key="n" class="skeleton-circle" :style="{ width: size, height: size }"></div>
     </div>
   </div>
 </template>
@@ -254,7 +256,7 @@ const getTextLineWidth = (index) => {
   .skeleton-card-body {
     grid-template-columns: 1fr;
   }
-  
+
   .skeleton-table-header,
   .skeleton-tr {
     grid-template-columns: repeat(3, 1fr);
@@ -265,12 +267,12 @@ const getTextLineWidth = (index) => {
   .skeleton-card {
     padding: 15px;
   }
-  
+
   .skeleton-title {
     width: 100px;
     height: 20px;
   }
-  
+
   .skeleton-table-header,
   .skeleton-tr {
     grid-template-columns: repeat(2, 1fr);

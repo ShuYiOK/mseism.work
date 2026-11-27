@@ -57,10 +57,10 @@ class SocketService {
       this.lastActivityTime = Date.now()
       performanceMonitor.recordWebSocketConnect()
       this.emit('connected')
-      
+
       // 启动心跳机制
       this.startHeartbeat()
-      
+
       // 处理消息队列
       this.processMessageQueue()
     })
@@ -71,7 +71,7 @@ class SocketService {
       this.isConnected = false
       performanceMonitor.recordWebSocketDisconnect()
       this.emit('disconnected', reason)
-      
+
       // 清理心跳
       this.stopHeartbeat()
     })
@@ -220,7 +220,7 @@ class SocketService {
         this.disconnect()
         return
       }
-      
+
       // 发送心跳
       this.ping()
     }, 30000)

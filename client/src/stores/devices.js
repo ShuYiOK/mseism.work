@@ -34,17 +34,17 @@ export const useDeviceStore = defineStore('devices', () => {
   const groupDeviceCountCache = computed(() => {
     const cache = {}
     const countMap = {}
-    
+
     for (const deviceGroups of Object.values(deviceGroupsMap.value)) {
       for (const groupId of deviceGroups) {
         countMap[groupId] = (countMap[groupId] || 0) + 1
       }
     }
-    
+
     for (const group of groups.value) {
       cache[group.id] = countMap[group.id] || 0
     }
-    
+
     return cache
   })
 
@@ -52,21 +52,21 @@ export const useDeviceStore = defineStore('devices', () => {
   const groupDevicesCache = computed(() => {
     const cache = {}
     const deviceMap = new Map(devices.value.map(d => [d.id, d]))
-    
+
     for (const group of groups.value) {
       const deviceIds = groupDevicesMap.value[group.id] || []
       cache[group.id] = deviceIds
         .map(id => deviceMap.get(id))
         .filter(Boolean)
     }
-    
+
     return cache
   })
 
   // 缓存：分组统计信息
   const groupStatsCache = computed(() => {
     const stats = {}
-    
+
     for (const group of groups.value) {
       const groupDevices = groupDevicesCache.value[group.id] || []
       stats[group.id] = {
@@ -75,7 +75,7 @@ export const useDeviceStore = defineStore('devices', () => {
         offline: groupDevices.filter(d => !d.online).length
       }
     }
-    
+
     return stats
   })
 

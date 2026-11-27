@@ -2,10 +2,10 @@
   <div ref="containerRef" class="virtual-list-container" :style="{ height: containerHeight }">
     <div class="virtual-list-spacer" :style="{ height: totalHeight }">
       <div class="virtual-list-items" :style="itemsStyle">
-        <slot 
-          name="item" 
-          v-for="item in visibleItems" 
+        <slot
+          v-for="item in visibleItems"
           :key="item.key"
+          name="item"
           :item="item.data"
           :index="item.index"
         ></slot>
@@ -61,7 +61,7 @@ const visibleItems = computed(() => {
   const start = Math.max(0, Math.floor(scrollTop.value / props.itemHeight) - props.bufferSize)
   const visibleCount = Math.ceil(containerHeightPx.value / props.itemHeight)
   const end = Math.min(props.items.length, start + visibleCount + props.bufferSize * 2)
-  
+
   const items = []
   for (let i = start; i < end; i++) {
     items.push({
@@ -77,7 +77,7 @@ const visibleItems = computed(() => {
       }
     })
   }
-  
+
   return items
 })
 
@@ -97,7 +97,7 @@ const handleScroll = (e) => {
     scrollHeight: e.target.scrollHeight,
     clientHeight: e.target.clientHeight
   })
-  
+
   // 触发范围变化事件
   const start = Math.max(0, Math.floor(scrollTop.value / props.itemHeight) - props.bufferSize)
   const visibleCount = Math.ceil(containerHeightPx.value / props.itemHeight)

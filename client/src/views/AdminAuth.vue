@@ -4,17 +4,17 @@
       <h1>🔐 后台管理</h1>
       <p class="auth-desc">请输入管理员账号密码访问后台管理功能</p>
 
-      <form @submit.prevent="handleLogin" class="auth-form">
+      <form class="auth-form" @submit.prevent="handleLogin">
         <input
-          type="text"
           v-model="username"
+          type="text"
           placeholder="用户名 (admin / root)"
           class="text-input"
           autocomplete="username"
         />
         <input
-          type="password"
           v-model="password"
+          type="password"
           placeholder="密码"
           class="password-input"
           autocomplete="current-password"

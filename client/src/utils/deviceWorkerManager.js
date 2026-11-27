@@ -36,11 +36,11 @@ class DeviceWorkerManager {
   // 处理 Worker 消息
   handleMessage(event) {
     const { type, result, error, success, requestId: reqId } = event.data
-    
+
     const pending = this.pendingRequests.get(reqId)
     if (pending) {
       this.pendingRequests.delete(reqId)
-      
+
       if (success) {
         pending.resolve(result)
       } else {
@@ -52,7 +52,7 @@ class DeviceWorkerManager {
   // 处理 Worker 错误
   handleError(error) {
     console.error('[DeviceWorker] Worker 错误:', error)
-    
+
     // 拒绝所有待处理的请求
     for (const [reqId, pending] of this.pendingRequests.entries()) {
       this.pendingRequests.delete(reqId)
@@ -76,7 +76,7 @@ class DeviceWorkerManager {
         // 尝试序列化payload，检查是否包含无法序列化的对象
         JSON.stringify(payload)
         this.worker.postMessage({ type, payload, requestId: reqId })
-        
+
         // 设置超时（正常毫秒级返回；超时直接降级主线程，避免页面长时间卡等）
         setTimeout(() => {
           if (this.pendingRequests.has(reqId)) {
@@ -131,7 +131,7 @@ class DeviceWorkerManager {
         }
         if (filters.search) {
           const searchLower = filters.search.toLowerCase()
-          result = result.filter(d => 
+          result = result.filter(d =>
             d.id.toLowerCase().includes(searchLower) ||
             d.name.toLowerCase().includes(searchLower)
           )
@@ -187,7 +187,7 @@ class DeviceWorkerManager {
     if (!fn) {
       throw new Error(`未知操作类型：${type}`)
     }
-    
+
     // 使用 setTimeout 模拟异步
     return new Promise(resolve => {
       setTimeout(() => {
@@ -196,7 +196,7 @@ class DeviceWorkerManager {
           resolve([])
           return
         }
-        
+
         // 根据不同类型提取正确的参数
         let result
         switch (type) {

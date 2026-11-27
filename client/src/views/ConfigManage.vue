@@ -7,11 +7,11 @@
         <span>修改配置后需要热更新或重启服务器</span>
       </div>
       <div class="action-buttons">
-        <button @click="loadConfig" class="btn btn-secondary" :disabled="isLoading">
+        <button class="btn btn-secondary" :disabled="isLoading" @click="loadConfig">
           <span class="icon">{{ isLoading ? '⏳' : '🔄' }}</span>
           刷新配置
         </button>
-        <button @click="showReloadConfirm = true" class="btn btn-warning" :disabled="!isAdmin || isReloading">
+        <button class="btn btn-warning" :disabled="!isAdmin || isReloading" @click="showReloadConfirm = true">
           <span class="icon">{{ isReloading ? '⏳' : '🔥' }}</span>
           热更新配置
         </button>
@@ -40,9 +40,9 @@
                 <span v-if="isSecret(key)" class="config-value secret">
                   <span class="secret-text">***</span>
                   <button
-                    @click="toggleSecret(sectionKey, key)"
                     class="reveal-btn"
                     title="显示/隐藏"
+                    @click="toggleSecret(sectionKey, key)"
                   >
                     {{ revealedSecrets[`${sectionKey}.${key}`] ? '🙈' : '👁️' }}
                   </button>
@@ -85,14 +85,14 @@
           ℹ️ 只读模式：只有管理员可以编辑配置
         </div>
         <div class="env-actions">
-          <button @click="loadEnvFile" class="btn btn-secondary" :disabled="isLoading">
+          <button class="btn btn-secondary" :disabled="isLoading" @click="loadEnvFile">
             <span class="icon">📂</span> 加载文件
           </button>
-          <button @click="updateEnvFile" class="btn btn-primary" :disabled="!isAdmin || isUpdating">
+          <button class="btn btn-primary" :disabled="!isAdmin || isUpdating" @click="updateEnvFile">
             <span class="icon">{{ isUpdating ? '⏳' : '💾' }}</span>
             {{ isUpdating ? '保存中...' : '保存配置' }}
           </button>
-          <button @click="loadExample" class="btn btn-info" :disabled="isLoading">
+          <button class="btn btn-info" :disabled="isLoading" @click="loadExample">
             <span class="icon">📋</span> 示例配置
           </button>
         </div>
@@ -109,7 +109,7 @@
       </div>
       <div class="card-body">
         <div class="validator-actions">
-          <button @click="validateCurrentConfig" class="btn btn-primary" :disabled="isValidating">
+          <button class="btn btn-primary" :disabled="isValidating" @click="validateCurrentConfig">
             <span class="icon">{{ isValidating ? '⏳' : '🔍' }}</span>
             验证当前配置
           </button>
@@ -130,7 +130,7 @@
       <div class="modal" @click.stop>
         <div class="modal-header">
           <h2>🔥 热更新配置</h2>
-          <button @click="closeReloadModal" class="btn-icon">✕</button>
+          <button class="btn-icon" @click="closeReloadModal">✕</button>
         </div>
         <div class="modal-body">
           <p>热更新配置将重新加载 .env 文件中的所有配置项。</p>
@@ -147,8 +147,8 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button @click="closeReloadModal" class="btn">取消</button>
-          <button @click="reloadConfig" class="btn btn-warning" :disabled="isReloading">
+          <button class="btn" @click="closeReloadModal">取消</button>
+          <button class="btn btn-warning" :disabled="isReloading" @click="reloadConfig">
             {{ isReloading ? '更新中...' : '确认更新' }}
           </button>
         </div>

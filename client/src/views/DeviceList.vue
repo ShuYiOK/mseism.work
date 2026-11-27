@@ -32,11 +32,11 @@
         class="stat-card group-stat-card"
         :class="{ active: selectedGroup === group.id }"
         :style="{ borderLeftColor: group.color }"
-        @click="selectGroup(group.id)"
         role="button"
         tabindex="0"
         :aria-pressed="selectedGroup === group.id"
         :aria-label="`查看${group.name}分组设备`"
+        @click="selectGroup(group.id)"
       >
         <h3>{{ getGroupDeviceCount(group.id) }}</h3>
         <p>{{ group.name }}</p>
@@ -46,25 +46,23 @@
         <router-link to="/admin/auth" class="action-btn" aria-label="管理后台" tabindex="0">⚙</router-link>
         <button
           class="action-btn"
-          @click="toggleViewMode"
           :aria-label="viewModeLabel"
+          @click="toggleViewMode"
         >
           {{ viewModeIcon }}
         </button>
         <button
           class="action-btn"
-          @click="fetchDevices"
           aria-label="刷新设备列表"
+          @click="fetchDevices"
         >↻</button>
       </div>
     </div>
 
-    
-
     <!-- 骨架屏加载 -->
-    <Skeleton 
-      v-if="loading" 
-      :type="viewMode === 'card' ? 'card' : 'table'" 
+    <Skeleton
+      v-if="loading"
+      :type="viewMode === 'card' ? 'card' : 'table'"
       :count="6"
       :columns="viewMode === 'card' ? undefined : 9"
     />
@@ -116,31 +114,32 @@
               item-key="id"
             >
               <template #item="{ item, index }">
-              <div class="device-table-row" 
-                role="row" 
-                :aria-label="`设备 ${item.device} 行`"
-                draggable="true"
-                @dragstart="handleDragStart($event, item, index)"
-                @dragend="handleDragEnd"
-                @dragover.prevent
-                @dragenter.prevent="$event.target.classList.add('drag-over')"
-                @dragleave="$event.target.classList.remove('drag-over')"
-                @drop="handleDrop($event, index)"
-              >
-                <div class="table-cell" role="cell" aria-label="设备ID">{{ item.device || item.id }}</div>
-                <div class="table-cell table-cell-ip" role="cell" aria-label="IP地址">{{ item.ip_address || item.addr || '-' }}</div>
-                <div class="table-cell" role="cell" aria-label="设备状态">
-                  <span :class="item.online ? 'status-online-small' : 'status-offline-small'" :aria-label="item.online ? '设备在线' : '设备离线'">
-                    {{ item.online ? '在线' : '离线' }}
-                  </span>
+                <div
+                  class="device-table-row"
+                  role="row"
+                  :aria-label="`设备 ${item.device} 行`"
+                  draggable="true"
+                  @dragstart="handleDragStart($event, item, index)"
+                  @dragend="handleDragEnd"
+                  @dragover.prevent
+                  @dragenter.prevent="$event.target.classList.add('drag-over')"
+                  @dragleave="$event.target.classList.remove('drag-over')"
+                  @drop="handleDrop($event, index)"
+                >
+                  <div class="table-cell" role="cell" aria-label="设备ID">{{ item.device || item.id }}</div>
+                  <div class="table-cell table-cell-ip" role="cell" aria-label="IP地址">{{ item.ip_address || item.addr || '-' }}</div>
+                  <div class="table-cell" role="cell" aria-label="设备状态">
+                    <span :class="item.online ? 'status-online-small' : 'status-offline-small'" :aria-label="item.online ? '设备在线' : '设备离线'">
+                      {{ item.online ? '在线' : '离线' }}
+                    </span>
+                  </div>
+                  <div class="table-cell table-cell-voltage" role="cell" aria-label="电压值">{{ item.raw?.volt || item.volt || 0 }}V</div>
+                  <div class="table-cell table-cell-storage" role="cell" aria-label="存储使用率">{{ item.storage_usage > 0 ? item.storage_usage + '%' : '无卡' }}</div>
+                  <div class="table-cell table-cell-delay1" role="cell" aria-label="延迟时间">{{ item.raw?.delay || item.delay || 0 }}ms</div>
+                  <div class="table-cell table-cell-delay2" role="cell" aria-label="延迟时间2">{{ item.raw?.delay2 || item.delay2 || 0 }}ms</div>
+                  <div class="table-cell table-cell-uptime" role="cell" :aria-label="'上线时间 ' + formatUpTime(item)">{{ formatUpTime(item) }}</div>
                 </div>
-                <div class="table-cell table-cell-voltage" role="cell" aria-label="电压值">{{ item.raw?.volt || item.volt || 0 }}V</div>
-                <div class="table-cell table-cell-storage" role="cell" aria-label="存储使用率">{{ item.storage_usage > 0 ? item.storage_usage + '%' : '无卡' }}</div>
-                <div class="table-cell table-cell-delay1" role="cell" aria-label="延迟时间">{{ item.raw?.delay || item.delay || 0 }}ms</div>
-                <div class="table-cell table-cell-delay2" role="cell" aria-label="延迟时间2">{{ item.raw?.delay2 || item.delay2 || 0 }}ms</div>
-                <div class="table-cell table-cell-uptime" role="cell" :aria-label="'上线时间 ' + formatUpTime(item)">{{ formatUpTime(item) }}</div>
-              </div>
-            </template>
+              </template>
             </VirtualList>
           </div>
         </div>
@@ -173,7 +172,7 @@
           :style="selectedGroup === group.id ? { background: group.color, borderColor: group.color, color: '#fff' } : {}"
           @click="selectGroup(group.id)"
         >{{ group.name }} ({{ getGroupDeviceCount(group.id) }})</button>
-        <button class="map-exit-btn" @click="viewMode = 'table'" aria-label="退出地图视图">
+        <button class="map-exit-btn" aria-label="退出地图视图" @click="viewMode = 'table'">
           ✕
         </button>
       </div>
@@ -305,7 +304,7 @@ const viewModeLabel = computed(() => {
 const filterDevices = async () => {
   try {
     let result = devices.value
-    
+
     // 按分组过滤
     if (selectedGroup.value !== 'all' && selectedGroup.value !== 'online' && selectedGroup.value !== 'offline') {
       const groupId = selectedGroup.value
@@ -315,13 +314,13 @@ const filterDevices = async () => {
     } else if (selectedGroup.value === 'offline') {
       result = result.filter(d => !d.online)
     }
-    
+
     await sortDevices(result)
   } catch (error) {
     console.error('过滤设备失败:', error)
     // 降级到基本过滤
     let result = devices.value
-    
+
     // 按分组过滤
     if (selectedGroup.value !== 'all' && selectedGroup.value !== 'online' && selectedGroup.value !== 'offline') {
       const groupId = selectedGroup.value
@@ -331,7 +330,7 @@ const filterDevices = async () => {
     } else if (selectedGroup.value === 'offline') {
       result = result.filter(d => !d.online)
     }
-    
+
     await sortDevices(result)
   }
 }
@@ -392,8 +391,6 @@ const updateStats = async () => {
   }
 }
 
-
-
 // 监听设备列表变化，更新统计和过滤
 watch(devices, (newDevices) => {
   updateStats()
@@ -421,7 +418,7 @@ const fetchDevices = async () => {
   try {
     loading.value = true
     error.value = ''
-    
+
     await deviceStore.loadDevices()
     await updateStats()
     await filterDevices()
@@ -478,20 +475,18 @@ const handleDragEnd = (event) => {
  */
 const handleDrop = (event, dropIndex) => {
   event.preventDefault()
-  
+
   if (draggedDevice.value && draggedIndex.value !== -1 && draggedIndex.value !== dropIndex) {
     const newDevices = [...filteredDevices.value]
     newDevices.splice(draggedIndex.value, 1)
     newDevices.splice(dropIndex, 0, draggedDevice.value)
     filteredDevices.value = newDevices
   }
-  
+
   event.target.classList.remove('dragging')
   draggedDevice.value = null
   draggedIndex.value = -1
 }
-
-
 
 /**
  * 获取分组设备数量
@@ -558,7 +553,7 @@ const handleDevicesUpdated = (devicesData) => {
       // 设备状态发生变化，显示动态提示
       const statusText = device.online ? '上线' : '离线'
       const statusType = device.online ? 'success' : 'error'
-      
+
       // 显示Toast提示
       if (window.toast) {
         window.toast[statusType](`设备 ${device.device} (${device.id}) 已${statusText}`, {
@@ -674,7 +669,6 @@ onUnmounted(() => {
 
   deviceWorker.destroy()
 })
-
 
 </script>
 
@@ -1022,7 +1016,7 @@ h1 {
   .device-info {
     grid-template-columns: repeat(3, 1fr);
   }
-  
+
   .device-page {
     max-width: 1400px;
     margin: 0 auto;
@@ -1039,12 +1033,12 @@ h1 {
   .device-info {
     grid-template-columns: repeat(2, 1fr);
   }
-  
+
   .device-page {
     max-width: 1100px;
     margin: 0 auto;
   }
-  
+
   .device-table-container {
     max-width: 1000px;
   }
@@ -1060,12 +1054,12 @@ h1 {
   .device-info {
     grid-template-columns: repeat(2, 1fr);
   }
-  
+
   .device-page {
     max-width: 900px;
     margin: 0 auto;
   }
-  
+
   .device-table-container {
     max-width: 800px;
   }

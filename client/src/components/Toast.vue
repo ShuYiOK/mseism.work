@@ -284,22 +284,22 @@ defineExpose({
     right: 15px;
     top: 15px;
   }
-  
+
   .toast {
     min-width: auto;
     width: 100%;
     padding: 12px 16px;
     gap: 10px;
   }
-  
+
   .toast-icon {
     font-size: 1.3em;
   }
-  
+
   .toast-title {
     font-size: 0.95em;
   }
-  
+
   .toast-message {
     font-size: 0.85em;
   }
@@ -311,20 +311,20 @@ defineExpose({
     right: 10px;
     top: 10px;
   }
-  
+
   .toast {
     padding: 10px 14px;
     gap: 8px;
   }
-  
+
   .toast-icon {
     font-size: 1.2em;
   }
-  
+
   .toast-title {
     font-size: 0.9em;
   }
-  
+
   .toast-message {
     font-size: 0.8em;
   }

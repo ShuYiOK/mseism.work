@@ -33,27 +33,27 @@ const performanceMonitor = {
       success,
       timestamp: Date.now()
     })
-    
+
     // 限制存储数量
     if (performanceData.apiRequests.length > 1000) {
       performanceData.apiRequests.shift()
     }
   },
-  
+
   /**
    * 记录WebSocket连接
    */
   recordWebSocketConnect() {
     performanceData.websocket.connectCount++
   },
-  
+
   /**
    * 记录WebSocket断开
    */
   recordWebSocketDisconnect() {
     performanceData.websocket.disconnectCount++
   },
-  
+
   /**
    * 记录WebSocket消息
    * @param {number} latency - 延迟时间（毫秒）
@@ -67,7 +67,7 @@ const performanceMonitor = {
       performanceData.websocket.errorCount++
     }
   },
-  
+
   /**
    * 添加告警
    * @param {string} type - 告警类型
@@ -81,13 +81,13 @@ const performanceMonitor = {
       level,
       timestamp: Date.now()
     })
-    
+
     // 限制存储数量
     if (performanceData.alerts.length > 100) {
       performanceData.alerts.shift()
     }
   },
-  
+
   /**
    * 获取性能统计数据
    * @returns {Object} 性能统计数据
@@ -95,7 +95,7 @@ const performanceMonitor = {
   getStats() {
     const now = Date.now()
     const uptime = now - performanceData.startTime
-    
+
     // 计算API请求统计
     const apiStats = performanceData.apiRequests.reduce((acc, req) => {
       acc.totalRequests++
@@ -107,14 +107,14 @@ const performanceMonitor = {
       }
       return acc
     }, { totalRequests: 0, successCount: 0, errorCount: 0, totalDuration: 0 })
-    
+
     const avgApiDuration = apiStats.totalRequests > 0 ? apiStats.totalDuration / apiStats.totalRequests : 0
-    
+
     // 计算WebSocket统计
-    const avgWsLatency = performanceData.websocket.messageCount > 0 
-      ? performanceData.websocket.totalLatency / performanceData.websocket.messageCount 
+    const avgWsLatency = performanceData.websocket.messageCount > 0
+      ? performanceData.websocket.totalLatency / performanceData.websocket.messageCount
       : 0
-    
+
     return {
       uptime,
       api: {
@@ -128,7 +128,7 @@ const performanceMonitor = {
       alerts: performanceData.alerts
     }
   },
-  
+
   /**
    * 重置性能监控
    */

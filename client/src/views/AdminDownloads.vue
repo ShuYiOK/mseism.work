@@ -10,14 +10,14 @@
           </p>
         </div>
         <div class="header-actions">
-          <button @click="loadList" class="btn btn-secondary" :disabled="loading">
+          <button class="btn btn-secondary" :disabled="loading" @click="loadList">
             {{ loading ? '刷新中...' : '🔄 刷新' }}
           </button>
           <button
             v-if="authStore.isSuperAdmin"
-            @click="confirmTriggerCheck"
             class="btn btn-primary"
             :disabled="triggering"
+            @click="confirmTriggerCheck"
           >
             {{ triggering ? '触发中...' : '⚡ 手动检测' }}
           </button>
@@ -74,16 +74,16 @@
               </td>
               <td class="col-actions">
                 <button
-                  @click="downloadRecord(r)"
                   class="btn btn-sm btn-primary"
                   :disabled="downloadingId === r.id"
+                  @click="downloadRecord(r)"
                 >
                   {{ downloadingId === r.id ? '下载中...' : '⬇️ 下载' }}
                 </button>
                 <button
                   v-if="authStore.isSuperAdmin"
-                  @click="confirmDelete(r)"
                   class="btn btn-sm btn-danger"
+                  @click="confirmDelete(r)"
                 >
                   🗑️ 删除
                 </button>
@@ -92,7 +92,7 @@
           </tbody>
         </table>
 
-        <div class="pagination" v-if="total > pageSize">
+        <div v-if="total > pageSize" class="pagination">
           <button
             class="btn btn-sm"
             :disabled="page === 1"

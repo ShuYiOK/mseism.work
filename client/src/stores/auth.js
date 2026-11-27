@@ -85,7 +85,7 @@ export const useAuthStore = defineStore('auth', () => {
     accessToken.value = tokens.accessToken || tokens.access_token
     refreshToken.value = tokens.refreshToken || tokens.refresh_token
     user.value = authData.user
-    
+
     // 保存到localStorage
     localStorage.setItem('accessToken', accessToken.value)
     localStorage.setItem('refreshToken', refreshToken.value)
@@ -101,14 +101,14 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       loading.value = true
       error.value = ''
-      
+
       const response = await authApi.register({
         username,
         email,
         password,
         role
       })
-      
+
       if (response.data.success) {
         return response.data.data
       } else {
@@ -127,9 +127,9 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       loading.value = true
       error.value = ''
-      
+
       const response = await authApi.login({ username, password })
-      
+
       if (response.data.success) {
         saveAuth(response.data.data)
         return response.data.data
@@ -148,18 +148,18 @@ export const useAuthStore = defineStore('auth', () => {
   const logout = async () => {
     try {
       error.value = ''
-      
+
       await authApi.logout(refreshToken.value)
-      
+
       clearAuth()
-      
+
       if (window.toast) {
         window.toast.success('登出成功')
       }
     } catch (err) {
       // 即使登出失败，也清除本地认证信息
       clearAuth()
-      
+
       if (window.toast) {
         window.toast.warning('已登出')
       }
@@ -171,20 +171,20 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       loading.value = true
       error.value = ''
-      
+
       const response = await authApi.refreshToken(refreshToken.value)
-      
+
       if (response.data.success) {
         saveAuth({
           accessToken: response.data.data.accessToken,
           refreshToken: refreshToken.value,
           user: response.data.data.user
         })
-        
+
         if (window.toast) {
           window.toast.info('会话已刷新')
         }
-        
+
         return response.data.data
       } else {
         // 刷新失败，需要重新登录
@@ -193,10 +193,10 @@ export const useAuthStore = defineStore('auth', () => {
       }
     } catch (err) {
       error.value = err.message
-      
+
       // token无效，清除认证信息
       clearAuth()
-      
+
       throw err
     } finally {
       loading.value = false
@@ -208,20 +208,20 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       loading.value = true
       error.value = ''
-      
+
       const response = await authApi.changePassword({
         oldPassword,
         newPassword
       })
-      
+
       if (response.data.success) {
         if (window.toast) {
           window.toast.success('密码修改成功，请重新登录')
         }
-        
+
         // 密码修改后需要重新登录
         clearAuth()
-        
+
         return response.data
       } else {
         throw new Error(response.data.error || '密码修改失败')
@@ -239,9 +239,9 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       loading.value = true
       error.value = ''
-      
+
       const response = await authApi.getAllUsers()
-      
+
       if (response.data.success) {
         return response.data.data
       } else {
@@ -260,9 +260,9 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       loading.value = true
       error.value = ''
-      
+
       const response = await authApi.resetPassword(userId, { newPassword })
-      
+
       if (response.data.success) {
         if (window.toast) {
           window.toast.success('密码重置成功')
@@ -284,9 +284,9 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       loading.value = true
       error.value = ''
-      
+
       const response = await authApi.deleteUser(userId)
-      
+
       if (response.data.success) {
         if (window.toast) {
           window.toast.success('用户删除成功')
@@ -321,13 +321,13 @@ export const useAuthStore = defineStore('auth', () => {
 
   // 自动刷新token（在接近过期时）
   let refreshTimer = null
-  
+
   const startAutoRefresh = () => {
     // 清除现有定时器
     if (refreshTimer) {
       clearInterval(refreshTimer)
     }
-    
+
     // 每5分钟检查一次token是否需要刷新
     refreshTimer = setInterval(() => {
       if (accessToken.value) {
@@ -335,7 +335,7 @@ export const useAuthStore = defineStore('auth', () => {
           const payload = JSON.parse(atob(accessToken.value.split('.')[1]))
           const expiresAt = payload.exp * 1000
           const now = Date.now()
-          
+
           // 在token过期前5分钟自动刷新
           if (expiresAt - now < 5 * 60 * 1000) {
             refreshAccessToken().catch(err => {

@@ -6,7 +6,7 @@
         <p class="subtitle">登录到管理后台</p>
       </div>
 
-      <form @submit.prevent="handleLogin" class="login-form">
+      <form class="login-form" @submit.prevent="handleLogin">
         <div v-if="error" class="error-message">
           {{ error }}
         </div>
@@ -40,10 +40,10 @@
             />
             <button
               type="button"
-              @click="togglePasswordVisibility"
               class="password-toggle-btn"
               :aria-label="showPassword ? '隐藏密码' : '显示密码'"
               tabindex="-1"
+              @click="togglePasswordVisibility"
             >
               {{ showPassword ? '🙈' : '👁' }}
             </button>

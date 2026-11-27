@@ -21,7 +21,7 @@
           class="color-input"
           title="选择颜色"
         />
-        <button @click="createGroup" class="btn btn-primary">创建</button>
+        <button class="btn btn-primary" @click="createGroup">创建</button>
       </div>
     </div>
 
@@ -47,15 +47,15 @@
             <span class="device-count">
               📊 {{ group?.device_count || 0 }} 台设备
             </span>
-            <button @click="editGroup(group)" class="btn btn-sm">✏️ 编辑</button>
-            <button @click="deleteGroup(group?.id)" class="btn btn-sm btn-danger">
+            <button class="btn btn-sm" @click="editGroup(group)">✏️ 编辑</button>
+            <button class="btn btn-sm btn-danger" @click="deleteGroup(group?.id)">
               🗑️ 删除
             </button>
           </div>
         </div>
 
         <div class="group-devices">
-          <button @click="openDeviceSelectModal(group?.id)" class="btn btn-secondary">
+          <button class="btn btn-secondary" @click="openDeviceSelectModal(group?.id)">
             ➕ 批量添加设备
           </button>
 
@@ -70,9 +70,9 @@
               </span>
               <span class="device-name">{{ device?.id || '未知设备' }}</span>
               <button
-                @click="removeDeviceFromGroup(group?.id, device?.id)"
                 class="btn-remove"
                 title="移除设备"
+                @click="removeDeviceFromGroup(group?.id, device?.id)"
               >
                 🗑️
               </button>
@@ -89,7 +89,7 @@
       <div class="modal" @click.stop>
         <div class="modal-header">
           <h2>✏️ 编辑分组</h2>
-          <button @click="closeEditModal" class="btn-icon">✕</button>
+          <button class="btn-icon" @click="closeEditModal">✕</button>
         </div>
         <div class="modal-body">
           <div class="form-group">
@@ -106,8 +106,8 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button @click="closeEditModal" class="btn">取消</button>
-          <button @click="saveEditGroup" class="btn btn-primary">保存</button>
+          <button class="btn" @click="closeEditModal">取消</button>
+          <button class="btn btn-primary" @click="saveEditGroup">保存</button>
         </div>
       </div>
     </div>
@@ -116,7 +116,7 @@
       <div class="modal modal-large" @click.stop>
         <div class="modal-header">
           <h2>➕ 添加设备到「{{ currentGroupName }}」</h2>
-          <button @click="closeDeviceSelectModal" class="btn-icon">✕</button>
+          <button class="btn-icon" @click="closeDeviceSelectModal">✕</button>
         </div>
         <div class="modal-body">
           <div class="selection-info">
@@ -156,9 +156,9 @@
                   }"
                 >
                   <input
+                    v-model="selectedDevices"
                     type="checkbox"
                     :value="device.id"
-                    v-model="selectedDevices"
                     :disabled="isDeviceInCurrentGroup(device.id) || isDeviceAssignedToOther(device.id)"
                   />
                   <span :class="device?.online ? 'status-online' : 'status-offline'">
@@ -177,11 +177,11 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button @click="closeDeviceSelectModal" class="btn">取消</button>
+          <button class="btn" @click="closeDeviceSelectModal">取消</button>
           <button
-            @click="confirmAddDevices"
             class="btn btn-primary"
             :disabled="newDevicesToAdd.length === 0 || isSubmitting"
+            @click="confirmAddDevices"
           >
             {{ isSubmitting ? '添加中...' : `确认添加 (${newDevicesToAdd.length})` }}
           </button>

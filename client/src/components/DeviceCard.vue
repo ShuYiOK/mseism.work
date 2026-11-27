@@ -1,7 +1,7 @@
 <template>
-  <div 
-    class="device-card" 
-    role="article" 
+  <div
+    class="device-card"
+    role="article"
     :aria-label="`设备 ${device.device} 信息`"
     draggable="true"
     @click="toggleOfflineDetails"
@@ -18,49 +18,49 @@
         {{ device.online ? '在线' : '离线' }}
       </span>
     </div>
-    
+
     <!-- 在线设备显示完整信息 -->
     <div v-if="device.online" class="device-info">
       <div class="info-grid">
-          <div class="info-item">
-            <span class="info-label">地址</span>
-            <span class="info-value">{{ device.ip_address || device.addr || '-' }}</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">电压</span>
-            <span class="info-value">{{ device.raw?.volt || device.volt || 0 }}V</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">存储</span>
-            <span class="info-value">{{ device.storage_usage > 0 ? device.storage_usage + '%' : '无卡' }}</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">延迟1</span>
-            <span class="info-value">{{ device.raw?.delay || device.delay || 0 }}ms</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">延迟2</span>
-            <span class="info-value">{{ device.raw?.delay2 || device.delay2 || 0 }}ms</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">坐标X</span>
-            <span class="info-value">{{ device.coordinateX || device.coodX || '-' }}</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">坐标Y</span>
-            <span class="info-value">{{ device.coordinateY || device.coodY || '-' }}</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">坐标Z</span>
-            <span class="info-value">{{ device.coordinateZ || device.coodZ || '-' }}</span>
-          </div>
-          <div v-if="device.raw?.upTime || device.upTime" class="info-item">
-            <span class="info-label">上线时间</span>
-            <span class="info-value">{{ device.raw?.upTime || device.upTime }}</span>
-          </div>
+        <div class="info-item">
+          <span class="info-label">地址</span>
+          <span class="info-value">{{ device.ip_address || device.addr || '-' }}</span>
         </div>
+        <div class="info-item">
+          <span class="info-label">电压</span>
+          <span class="info-value">{{ device.raw?.volt || device.volt || 0 }}V</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">存储</span>
+          <span class="info-value">{{ device.storage_usage > 0 ? device.storage_usage + '%' : '无卡' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">延迟1</span>
+          <span class="info-value">{{ device.raw?.delay || device.delay || 0 }}ms</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">延迟2</span>
+          <span class="info-value">{{ device.raw?.delay2 || device.delay2 || 0 }}ms</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">坐标X</span>
+          <span class="info-value">{{ device.coordinateX || device.coodX || '-' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">坐标Y</span>
+          <span class="info-value">{{ device.coordinateY || device.coodY || '-' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">坐标Z</span>
+          <span class="info-value">{{ device.coordinateZ || device.coodZ || '-' }}</span>
+        </div>
+        <div v-if="device.raw?.upTime || device.upTime" class="info-item">
+          <span class="info-label">上线时间</span>
+          <span class="info-value">{{ device.raw?.upTime || device.upTime }}</span>
+        </div>
+      </div>
     </div>
-    
+
     <!-- 离线设备 -->
     <div v-else>
       <!-- 离线设备默认状态 -->
@@ -68,7 +68,7 @@
         <span class="offline-message">设备离线</span>
         <span class="expand-icon">{{ isOfflineExpanded ? '▼' : '▶' }}</span>
       </div>
-      
+
       <!-- 离线设备展开状态 -->
       <div v-show="isOfflineExpanded" class="device-info offline-expanded">
         <div class="info-grid">

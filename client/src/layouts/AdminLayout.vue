@@ -10,7 +10,7 @@
     <!-- 侧边栏 -->
     <aside
       class="admin-sidebar"
-      :class="{ 
+      :class="{
         'sidebar-collapsed': isMobile && sidebarCollapsed,
         'sidebar-expanded': isMobile && !sidebarCollapsed
       }"
@@ -18,8 +18,8 @@
       <!-- 切换按钮 -->
       <button
         class="sidebar-toggle"
-        @click="toggleSidebar"
         :aria-label="sidebarCollapsed ? '展开菜单' : '收起菜单'"
+        @click="toggleSidebar"
       >
         {{ sidebarCollapsed ? '☰' : '✕' }}
       </button>
@@ -56,7 +56,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <button @click="handleLogout" class="logout-btn">
+        <button class="logout-btn" @click="handleLogout">
           <span>🚪</span> 退出登录
         </button>
         <router-link to="/" class="back-link">
@@ -119,7 +119,7 @@ const menuItems = [
   { path: '/admin/groups', title: '分组管理', icon: '📁', requireRoot: false },
   { path: '/admin/downloads', title: '记录下载', icon: '📥', requireRoot: true },
   { path: '/admin/performance', title: '系统监控', icon: '📈', requireRoot: true },
-  { path: '/admin/config', title: '系统配置', icon: '⚙️', requireRoot: true },
+  { path: '/admin/config', title: '系统配置', icon: '⚙️', requireRoot: true }
 ]
 
 // 当前页面是否被锁定（admin 访问受限页面时为 true，root 永远 false）
@@ -141,8 +141,6 @@ const isActive = (path) => {
 const toggleSidebar = () => {
   sidebarCollapsed.value = !sidebarCollapsed.value
 }
-
-const resizeTimeout = ref(null)
 
 const handleResize = debounceResize(() => {
   const newIsMobile = window.innerWidth <= MOBILE_BREAKPOINT
@@ -174,9 +172,6 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize, { passive: true })
-  if (resizeTimeout) {
-    cancelAnimationFrame(resizeTimeout)
-  }
 })
 </script>
 
@@ -553,15 +548,15 @@ onUnmounted(() => {
   .admin-sidebar {
     width: 200px;
   }
-  
+
   .admin-main {
     margin-left: 200px;
   }
-  
+
   .admin-content {
     max-width: 1100px;
   }
-  
+
   .sidebar-header h2 {
     font-size: 1.1em;
   }
@@ -572,19 +567,19 @@ onUnmounted(() => {
   .admin-sidebar {
     width: 180px;
   }
-  
+
   .admin-main {
     margin-left: 180px;
   }
-  
+
   .admin-content {
     max-width: 900px;
   }
-  
+
   .sidebar-header h2 {
     font-size: 1em;
   }
-  
+
   .nav-item {
     padding: 12px 14px;
   }
@@ -614,7 +609,7 @@ onUnmounted(() => {
   .back-link span:last-child {
     display: none;
   }
-  
+
   .admin-content {
     max-width: 100%;
   }
